@@ -60,6 +60,7 @@ namespace ag
 
         int  m_spareBatteries = 0;
         int  m_nextLeverIndex = 0;   // 다음에 올려야 하는 레버 번호
+        std::size_t m_puzzleVariantIndex = 0;
         bool m_escaped        = false;
         bool m_caught         = false;
     };

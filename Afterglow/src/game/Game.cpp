@@ -2,11 +2,27 @@
 
 #include "platform/Input.h"
 
+#include <random>
+#include <iostream>
+
 namespace ag
 {
     namespace
     {
-        constexpr std::array TestLeverOrder{ LeverId::Utilities, LeverId::Exhibition, LeverId::Lab };
+        using Order = std::array<LeverId, config::LeverCount>;
+
+        constexpr auto E = LeverId::Exhibition; // 전시실
+        constexpr auto L = LeverId::Lab;        // 연구실
+        constexpr auto U = LeverId::Utilities;  // 설비실
+
+        constexpr std::array<Order, 6> LeverOrder({
+            { E, L, U },
+            { E, U, L },
+            { L, E, U },
+            { L, U, E },
+            { U, E, L },
+            { U, L, E }
+            });
     }
 
     bool Game::Initialize()
@@ -31,6 +47,11 @@ namespace ag
         m_levers[0] = { LeverId::Exhibition, leverPositions[0], false };
         m_levers[1] = { LeverId::Lab, leverPositions[1], false };
         m_levers[2] = { LeverId::Utilities, leverPositions[2], false };
+
+        static std::mt19937 rng{ std::random_device{}() };
+        std::uniform_int_distribution<std::size_t> pick(0, LeverOrder.size() - 1);
+        m_puzzleVariantIndex = pick(rng);
+
         m_nextLeverIndex = 0;
         m_escaped        = false;
         m_caught         = false;
@@ -125,11 +146,12 @@ namespace ag
 
     void Game::TryActivateLever(Lever& lever)
     {
+        const auto& order = LeverOrder[m_puzzleVariantIndex];
         const auto next = static_cast<std::size_t>(m_nextLeverIndex);
-        if (lever.raised || next >= TestLeverOrder.size())
+        if (lever.raised || next >= order.size())
             return;
 
-        if (lever.id == TestLeverOrder[next])
+        if (lever.id == order[next])
         {
             lever.raised = true;
             ++m_nextLeverIndex;
