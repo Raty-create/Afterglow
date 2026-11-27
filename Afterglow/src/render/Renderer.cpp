@@ -138,6 +138,15 @@ namespace ag
         DrawMesh(m_levelMesh, glm::mat4(1.0f), glm::vec3(1.0f));
     }
 
+    void Renderer::DrawExitDoor(const Level& level)
+    {
+        for (const auto& panel : level.ExitDoorPanels())
+        {
+            const auto model = glm::scale(glm::translate(glm::mat4(1.0f), panel.center), panel.size);
+            DrawMesh(m_cube, model, panel.color);
+        }
+    }
+
     void Renderer::DrawBatteryPickup(const BatteryPickup& battery)
     {
         if (!battery.available)

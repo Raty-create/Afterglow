@@ -38,6 +38,7 @@ namespace ag
         m_player.Reset(m_level.SpawnPosition());
         m_monster.Reset({ 0.0f,0.0f,20.0f });
         m_lantern.Refill();
+        m_level.ResetExit();
         m_spareBatteries = 1;
         const auto& batteryPositions = m_level.BatteryPositions();
         for (std::size_t i = 0; i < m_batteries.size(); ++i)
@@ -159,6 +160,10 @@ namespace ag
         {
             lever.raised = true;
             ++m_nextLeverIndex;
+
+            if (next + 1 == order.size())
+                m_level.OpenExit();
+
             return;
         }
 

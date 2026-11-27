@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "game/ExitDoor.h"
 
 #include <array>
 #include <vector>
@@ -52,6 +53,9 @@ namespace ag
         const glm::vec3& SpawnPosition() const { return m_spawnPosition; }
         const auto& BatteryPositions() const { return m_batteryPositions; }
         const auto& LeverPositions() const { return m_leverPositions; }
+        void OpenExit() { m_exitDoor.Open(); }
+        void ResetExit() { m_exitDoor.Reset(); }
+        std::array<Wall, 2> ExitDoorPanels() const;
 
     private:
         struct WalkSurface
@@ -72,6 +76,8 @@ namespace ag
         glm::vec3 m_spawnPosition{ 0.0f, config::PlayerEyeHeight, -2.0f };
         std::array<glm::vec3, config::BatteryPickupCount> m_batteryPositions{};
         std::array<glm::vec3, config::LeverCount> m_leverPositions{};
+
+        ExitDoor m_exitDoor;
 
         void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {});
         void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors);

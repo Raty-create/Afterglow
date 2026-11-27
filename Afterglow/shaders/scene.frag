@@ -14,7 +14,7 @@ uniform vec3 uLightPos, uLightDir, uLightColor, uEyeDir;
 uniform float uLightRange;       // 빛이 닿는 거리(m)
 uniform float uLightIntensity;   // 0.0 ~ 1.0 (랜턴 밝기)
 
-const float KA = 1.0f, KS = 0.5f, SHININESS = 64.0f;
+const float /*KA = 1.0f,*/ KS = 0.5f, SHININESS = 64.0f;
 
 // Blinn-Phong
 void main() {
@@ -23,7 +23,7 @@ void main() {
 		return;
 	}
 	if (uLightOn == 0) {
-		fragColor = vec4(vColor * KA, 1.0f);
+		fragColor = vec4(0.0f, 0.0f, 0.0f, 1.0f);
 		return;
 	}
 

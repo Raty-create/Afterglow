@@ -84,13 +84,18 @@ namespace ag
     void Application::Render()
     {
         if (m_screen == ScreenState::Escaped)
+        {
             glClearColor(0.34f, 0.39f, 0.42f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            return;
+        }
         else
             glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const auto& camera = m_game->Player().ViewCamera();
         m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
         m_renderer->DrawLevel();
+        m_renderer->DrawExitDoor(m_game->Level());
         for (const auto& battery : m_game->Batteries())
             m_renderer->DrawBatteryPickup(battery);
         for (const auto& lever : m_game->Levers())

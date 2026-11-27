@@ -2,7 +2,6 @@
 
 #include "core/Config.h"
 #include "game/BatteryPickup.h"
-#include "game/ExitDoor.h"
 #include "game/Lantern.h"
 #include "game/Lever.h"
 #include "game/Level.h"
@@ -56,7 +55,6 @@ namespace ag
         std::array<Lever, config::LeverCount> m_levers{};
         std::array<BatteryPickup, config::BatteryPickupCount> m_batteries{};
         std::array<Note, config::NoteCount> m_notes{};
-        ExitDoor m_exitDoor;
 
         int  m_spareBatteries = 0;
         int  m_nextLeverIndex = 0;   // 다음에 올려야 하는 레버 번호

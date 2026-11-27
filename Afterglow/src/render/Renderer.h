@@ -29,6 +29,7 @@ namespace ag
         void BeginScene(const Camera& camera, const Lantern& lantern, const glm::vec3& lanternDirection);
         void BeginScene(const Camera& camera);
         void DrawLevel();
+        void DrawExitDoor(const Level& level);
         void DrawBatteryPickup(const BatteryPickup& battery);
         void DrawLever(const Lever& lever);
         void DrawMonster(const Monster& monster);
