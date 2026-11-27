@@ -46,7 +46,7 @@ namespace ag
         float m_searchSeconds = 0.0f;
         bool m_searchArrived = false;
 
-        std::array<int, 3> m_patrolOrder{ 0, 1, 2 }; // 2층 복도, 난간, 1층 로비
+        std::array<int, 6> m_patrolOrder{ 0, 1, 2, 3, 4, 5 };
         std::size_t m_patrolIndex = 0;
 
         std::vector<NavNode> m_navNodes;

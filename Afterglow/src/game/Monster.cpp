@@ -36,9 +36,12 @@ namespace ag
         }
 
         const std::array PatrolPoints{
-            glm::vec3{ 0.0f,  0.0f,  34.0f },  // 2층 복도
-            glm::vec3{ 5.5f,  0.0f,  -4.75f }, // 2층 난간
-            glm::vec3{ 4.5f, -4.2f, -23.0f }   // 1층 로비
+            glm::vec3{  0.0f,  0.0f,  34.0f },  // 2층 주 복도
+            glm::vec3{  0.0f,  0.0f,  14.0f },  // 2층 주 복도
+            glm::vec3{  5.5f,  0.0f,  -4.75f }, // 2층 난간
+            glm::vec3{  4.5f, -4.2f, -23.0f },  // 1층 로비
+            glm::vec3{ 12.75f, 0.0f,  37.0f },  // 2층 서비스 복도
+            glm::vec3{ 12.75f, 0.0f,  15.0f }   // 2층 서비스 복도
         };
         constexpr float NavSpacing = 0.5f;
         constexpr float RouteRetryDelay = 0.5f;
