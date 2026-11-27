@@ -11,6 +11,7 @@ namespace ag
     class Lever;
     class Mesh;
     class Level;
+    class Monster;
     class Player;
 
     // OpenGL 렌더링 진입점.
@@ -30,6 +31,7 @@ namespace ag
         void DrawLevel();
         void DrawBatteryPickup(const BatteryPickup& battery);
         void DrawLever(const Lever& lever);
+        void DrawMonster(const Monster& monster);
         void DrawPlayerBody(const Player& player, const Lantern& lantern);
         void DrawHeldLantern(const Lantern& lantern);
 

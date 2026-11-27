@@ -45,6 +45,7 @@ namespace ag
         bool BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const;
         bool TryGetFloor(glm::vec2 position, float currentY, float& floorY) const;
         bool ReachedExit(const glm::vec3& feet) const;
+        const RoomDesc* CorridorAt(const glm::vec3& feet) const;
         const std::vector<Wall>& Walls() const { return m_walls; }
         const std::vector<Wall>& Surfaces() const { return m_surfaces; }
         const std::vector<Wall>& Fixtures() const { return m_fixtures; }
@@ -67,11 +68,13 @@ namespace ag
         std::vector<Wall> m_fixtures;
         std::vector<Wall> m_collisionOnly;
         std::vector<WalkSurface> m_walkSurfaces;
+        std::vector<RoomDesc> m_corridors;
         glm::vec3 m_spawnPosition{ 0.0f, config::PlayerEyeHeight, -2.0f };
         std::array<glm::vec3, config::BatteryPickupCount> m_batteryPositions{};
         std::array<glm::vec3, config::LeverCount> m_leverPositions{};
 
         void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {});
+        void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors);
         void AddLobbyWing();
         void AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color);
     };

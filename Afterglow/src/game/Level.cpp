@@ -36,6 +36,7 @@ namespace ag
         m_fixtures.clear();
         m_collisionOnly.clear();
         m_walkSurfaces.clear();
+        m_corridors.clear();
 
         // 연구실과 장비실 양쪽에 문을 두어 주 복도와 서비스 복도를 연결한다.
         // 서쪽 기록실과 준비실은 주 복도에서 들어가는 지원 공간이다.
@@ -59,7 +60,7 @@ namespace ag
         constexpr float eastConnectorOffset = 1.5f;
 
         AddRoom(startRoom, { { WallSide::North, 0.0f, labDoorWidth, doorHeight } });
-        AddRoom(mainHall, {
+        AddCorridor(mainHall, {
             { WallSide::South, 0.0f, labDoorWidth, doorHeight },
             { WallSide::East, 4.0f - mainHall.center.y, 1.4f, doorHeight },
             { WallSide::East, lab.center.y - mainHall.center.y, labDoorWidth, doorHeight },
@@ -71,7 +72,7 @@ namespace ag
             { WallSide::West, computing.center.y - mainHall.center.y, supportDoorWidth, doorHeight },
             { WallSide::West, workshop.center.y - mainHall.center.y, supportDoorWidth, doorHeight }
         });
-        AddRoom(serviceHall, {
+        AddCorridor(serviceHall, {
             { WallSide::West, lab.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::West, equipment.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::West, optics.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
@@ -250,11 +251,11 @@ namespace ag
             { WallSide::West, 0.75f, 1.8f, doorHeight }
         });
         // 시작 방 옆을 지나 기존 주 복도와 이어지는 ㄱ자 연결로.
-        AddRoom({ { linkX, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
+        AddCorridor({ { linkX, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
             { WallSide::South, 0.0f, 2.4f, doorHeight },
             { WallSide::North, 0.0f, 2.0f, doorHeight }
         });
-        AddRoom({ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
+        AddCorridor({ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
             { WallSide::West, 0.0f, 1.4f, doorHeight },
             { WallSide::South, 1.0f, 2.0f, doorHeight }
         });
@@ -361,6 +362,24 @@ namespace ag
                 m_fixtures.push_back({ { x, 0.4f, z }, { 2.2f, 0.8f, 1.3f }, cabinet });
         m_fixtures.push_back({ { 22.8f, 0.52f, 7.1f }, { 1.0f, 1.04f, 6.0f }, rail });
         m_fixtures.push_back({ { 19.0f, 0.52f, 5.1f }, { 2.4f, 1.04f, 0.95f }, rail });
+    }
+
+    void Level::AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)
+    {
+        AddRoom(room, doors);
+        m_corridors.push_back(room);
+    }
+
+    const RoomDesc* Level::CorridorAt(const glm::vec3& feet) const
+    {
+        for (const RoomDesc& corridor : m_corridors)
+        {
+            const glm::vec2 offset = glm::abs(glm::vec2(feet.x, feet.z) - corridor.center);
+            const glm::vec2 half = corridor.size * 0.5f;
+            if (std::abs(feet.y - corridor.floorY) < 0.1f && offset.x <= half.x && offset.y <= half.y)
+                return &corridor;
+        }
+        return nullptr;
     }
 
     void Level::AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)

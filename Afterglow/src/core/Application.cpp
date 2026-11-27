@@ -95,6 +95,7 @@ namespace ag
             m_renderer->DrawBatteryPickup(battery);
         for (const auto& lever : m_game->Levers())
             m_renderer->DrawLever(lever);
+        m_renderer->DrawMonster(m_game->Monster());
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
         m_renderer->DrawHeldLantern(m_game->Lantern());
         m_renderer->EndScene();

@@ -1,25 +1,59 @@
 #pragma once
 
-
+#include <array>
+#include <cstddef>
+#include <optional>
+#include <vector>
 
 namespace ag
 {
-    // 괴물의 세 가지 상태. 빛에 끌린다는 설정이 핵심이다.
-    enum class MonsterState
-    {
-        Patrol,     // 정해진 웨이포인트 순찰
-        Attracted,  // 감지한 빛 방향으로 이동 (가까워지면 가속)
-        Search      // 마지막 빛 위치 주변 수색 후 순찰 복귀
-    };
+    class Level;
+    class Lantern;
+
+    enum class BtResult { Success, Failure, Running };
 
     // 시력이 아니라 빛을 감지한다.
     // 감지 거리는 랜턴 밝기에서 오고, 벽에 가려지면 감지 반경이 줄어든다.
     class Monster
     {
     public:
+        static constexpr glm::vec3 BodyHalfSize{ 0.28f, 0.90f, 0.28f };
+
+        void Reset(const glm::vec3& spawn);
+        void PrepareNavigation(const Level& level);
+        bool Update(float dt, const Level& level, const Lantern& lantern,
+            const glm::vec3& playerFeet, const glm::vec3& lanternPosition);
         
+        const glm::vec3& Position() const { return m_position; }
 
     private:
-        
+        struct NavNode
+        {
+            glm::vec3 position;
+            std::array<int, 4> neighbors{ -1, -1, -1, -1 };
+        };
+
+        BtResult MoveTo(const glm::vec3& target, float speed, float dt, const Level& level);
+        bool CanWalkSegment(const Level& level, const glm::vec3& from, const glm::vec3& to, float sampleSpacing = 0.1f);
+        std::vector<glm::vec3> BuildRoute(const Level& level, const glm::vec3& from, const glm::vec3& goal);
+        std::vector<glm::vec3> CenterCorridorRoute(const Level& level, const glm::vec3& from,
+                                                  const std::vector<glm::vec3>& route);
+        BtResult NavigateTo(const glm::vec3& goal, float speed, float dt, const Level& level);
+        void ShufflePatrolOrder();
+
+        glm::vec3 m_position{ 0.0f };
+        std::optional<glm::vec3> m_lastSeen;
+        float m_searchSeconds = 0.0f;
+        bool m_searchArrived = false;
+
+        std::array<int, 3> m_patrolOrder{ 0, 1, 2 }; // 2층 복도, 난간, 1층 로비
+        std::size_t m_patrolIndex = 0;
+
+        std::vector<NavNode> m_navNodes;
+        std::vector<glm::vec3> m_route;
+        std::size_t m_routeIndex = 0;
+        float m_routeRetrySeconds = 0.0f;
+        float m_routeStallSeconds = 0.0f;
+        float m_routeBestDistance = 0.0f;
     };
 }
