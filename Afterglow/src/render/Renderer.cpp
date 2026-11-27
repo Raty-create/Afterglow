@@ -94,6 +94,7 @@ namespace ag
         BeginScene(camera);
 
         const auto light = lantern.Light();
+        m_sceneUnlit = false;
         m_sceneShader.SetInt("uUnlit", 0);
         m_sceneShader.SetInt("uLightOn", light.intensity > 0.0f ? 1 : 0);
         m_sceneShader.SetVec3("uLightPos", camera.Position());
@@ -106,6 +107,7 @@ namespace ag
 
     void Renderer::BeginScene(const Camera& camera)
     {
+        m_sceneUnlit = true;
         glEnable(GL_DEPTH_TEST);
         m_sceneShader.Use();
 
@@ -180,7 +182,7 @@ namespace ag
 
     void Renderer::DrawPlayerBody(const Player& player, const Lantern& lantern)
     {
-        const float intensity = lantern.Light().intensity;
+        const float intensity = m_sceneUnlit ? 1.0f : lantern.Light().intensity;
         if (intensity <= 0.0f)
             return;
 
@@ -195,7 +197,9 @@ namespace ag
 
         // 가까운 옷과 신발에 랜턴 빛이 은은하게 퍼지는 효과를 색으로 표현한다.
         m_sceneShader.SetInt("uUnlit", 1);
-        const glm::vec3 spill = glm::vec3(0.85f, 0.76f, 0.64f) * intensity;
+        const glm::vec3 spill = m_sceneUnlit
+            ? glm::vec3(1.0f)
+            : glm::vec3(0.85f, 0.76f, 0.64f) * intensity;
         const auto drawPart = [&](const glm::vec3& center, const glm::vec3& size, const glm::vec3& color)
             {
                 const glm::mat4 model = glm::scale(glm::translate(bodyTransform, center), size);
@@ -216,12 +220,12 @@ namespace ag
             drawPart({ x, 0.29f, 0.125f }, { 0.14f, 0.49f, 0.17f }, trousers * 0.88f);
             drawPart({ x, 0.075f, 0.02f }, { 0.16f, 0.15f, 0.27f }, boots);
         }
-        m_sceneShader.SetInt("uUnlit", 0);
+        m_sceneShader.SetInt("uUnlit", m_sceneUnlit ? 1 : 0);
     }
 
     void Renderer::DrawHeldLantern(const Lantern& lantern)
     {
-        const float intensity = lantern.Light().intensity;
+        const float intensity = m_sceneUnlit ? 1.0f : lantern.Light().intensity;
         if (intensity <= 0.0f)
             return;
 

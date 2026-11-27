@@ -75,6 +75,10 @@ namespace ag
 
         if (m_screen == ScreenState::Playing)
         {
+#if defined(_DEBUG)
+            if (m_input.WasKeyPressed(GLFW_KEY_L))
+                m_debugUnlit = !m_debugUnlit;
+#endif
             m_game->Update(deltaSeconds, m_input);
             if (m_game->IsEscaped())
                 m_screen = ScreenState::Escaped;
@@ -93,7 +97,12 @@ namespace ag
             glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const auto& camera = m_game->Player().ViewCamera();
-        m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
+#if defined(_DEBUG)
+        if (m_debugUnlit)
+            m_renderer->BeginScene(camera);
+        else
+#endif
+            m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
         m_renderer->DrawLevel();
         m_renderer->DrawExitDoor(m_game->Level());
         for (const auto& battery : m_game->Batteries())

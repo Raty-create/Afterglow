@@ -51,5 +51,6 @@ namespace ag
         Mesh   m_heldLanternMesh;
         int    m_width  = 0;
         int    m_height = 0;
+        bool   m_sceneUnlit = false;
     };
 }
