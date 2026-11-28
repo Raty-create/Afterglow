@@ -110,6 +110,8 @@ namespace ag
         m_sceneShader.SetVec3("uEyeDir", -camera.Forward());
         m_sceneShader.SetFloat("uLightRange", lightRange);
         m_sceneShader.SetFloat("uLightIntensity", lightIntensity);
+        m_sceneShader.SetFloat("uBeamOuterCos", Lantern::BeamOuterCos);
+        m_sceneShader.SetFloat("uBeamInnerCos", Lantern::BeamInnerCos);
     }
 
     void Renderer::BeginScene(const Camera& camera)
@@ -190,7 +192,9 @@ namespace ag
         const glm::vec3 halfSize = Monster::BodyHalfSize;
         const glm::vec3 center = monster.Position() + glm::vec3(0.0f, halfSize.y, 0.0f);
         const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.0f), center), 2.0f * halfSize);
+        m_sceneShader.SetFloat("uMinLightStrength", Monster::VisibleLightThreshold);
         DrawMesh(m_cube, model, { 0.85f, 0.27f, 0.21f });
+        m_sceneShader.SetFloat("uMinLightStrength", 0.0f);
     }
 
     void Renderer::DrawPlayerBody(const Player& player, const Lantern& lantern)

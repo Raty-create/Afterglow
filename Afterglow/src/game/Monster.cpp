@@ -45,6 +45,7 @@ namespace ag
         };
         constexpr float NavSpacing = 0.5f;
         constexpr float RouteRetryDelay = 0.5f;
+        constexpr float AlertSeconds = 2.0f;
 
         int CorridorAxis(const RoomDesc& corridor)
         {
@@ -64,6 +65,8 @@ namespace ag
     void Monster::Reset(const glm::vec3& spawn)
     {
         m_position = spawn;
+        m_state = State::Patrolling;
+        m_alertSecondsRemaining = 0.0f;
         m_lastSeen.reset();
         m_searchSeconds = 0.0f;
         m_searchArrived = false;
@@ -130,19 +133,39 @@ namespace ag
         }
     }
 
-    bool Monster::Update(float dt, const Level& level, const Lantern& lantern,
-        const glm::vec3& playerFeet, const glm::vec3& lanternPosition)
+    bool Monster::DetectsLantern(const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+        const glm::vec3& lanternPosition, const glm::vec3& lanternDirection) const
+    {
+        const auto light = lantern.Light();
+        if (light.intensity <= 0.0f)
+            return false;
+
+        // 정면에서는 현재 모델의 몸 표면에 닿은 빛을 장면 셰이더와 같은 기준으로 판정한다.
+        const glm::vec3 bodyCenter = m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f);
+        const glm::vec3 surface = glm::clamp(lanternPosition, bodyCenter - BodyHalfSize, bodyCenter + BodyHalfSize);
+        const glm::vec3 toSurface = surface - lanternPosition;
+        const float distance = glm::length(toSurface);
+        if (distance >= light.range)
+            return false;
+
+        const float directionCos = distance > 0.0001f ? glm::dot(toSurface / distance, lanternDirection) : 1.0f;
+        const glm::vec3 sensor = m_position + glm::vec3(0.0f, 1.4f, 0.0f);
+        const bool nearbySpill = std::abs(playerFeet.y - m_position.y) < 0.4f
+            && glm::distance(lanternPosition, sensor) <= light.range * 0.25f;
+        if (directionCos <= Lantern::BeamOuterCos)
+            return nearbySpill;
+
+        const bool visible = light.StrengthAt(distance, directionCos) >= VisibleLightThreshold;
+        if (nearbySpill)
+            return visible || level.BlocksInteraction(lanternPosition, surface);
+        return visible && !level.BlocksInteraction(lanternPosition, surface);
+    }
+
+    bool Monster::Update(float dt, const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+        const glm::vec3& lanternPosition, const glm::vec3& lanternDirection)
     {
         m_routeRetrySeconds = std::max(0.0f, m_routeRetrySeconds - dt);
-        const glm::vec3 sensor = m_position + glm::vec3(0.0f, 1.4f, 0.0f);
-        const auto light = lantern.Light();
-        const float lightDistance = glm::length(lanternPosition - sensor);
-
-        const bool nearbyHeight = std::abs(playerFeet.y - m_position.y) < 0.4f;
-
-        const bool detectsLight = light.intensity > 0.0f
-            && lightDistance < light.range
-            && (!level.BlocksInteraction(sensor, lanternPosition) || (nearbyHeight && lightDistance <= light.range * 0.25f));
+        const bool detectsLight = DetectsLantern(level, lantern, playerFeet, lanternPosition, lanternDirection);
 
         const glm::vec3 contactHeight{ 0.0f,0.9f,0.0f };
         const bool canCatch = glm::length(playerFeet - m_position) <= 0.55f
@@ -157,7 +180,35 @@ namespace ag
                 });
             },
             [&] {
+                const bool firstDetection = detectsLight && m_state == State::Patrolling;
+                return When(firstDetection || m_state == State::Alerted, [&] {
+                    if (detectsLight)
+                        m_lastSeen = playerFeet;
+
+                    if (firstDetection)
+                    {
+                        m_state = State::Alerted;
+                        m_alertSecondsRemaining = AlertSeconds;
+                        m_searchSeconds = 0.0f;
+                        m_searchArrived = false;
+                        m_route.clear();
+                        return BtResult::Running;
+                    }
+
+                    m_alertSecondsRemaining -= dt;
+                    if (m_alertSecondsRemaining > 0.0f)
+                        return BtResult::Running;
+
+                    // 대기가 끝난 뒤 남은 시간만 다음 행동에 사용한다.
+                    dt = -m_alertSecondsRemaining;
+                    m_alertSecondsRemaining = 0.0f;
+                    m_state = State::Searching;
+                    return BtResult::Failure;
+                });
+            },
+            [&] {
                 return When(detectsLight, [&] {
+                    m_state = State::Chasing;
                     m_lastSeen = playerFeet;
                     m_searchSeconds = 0.0f;
                     m_searchArrived = false;
@@ -181,6 +232,7 @@ namespace ag
             },
             [&] {
                 return When(m_lastSeen.has_value(), [&] {
+                    m_state = State::Searching;
                     if (!m_searchArrived)
                     {
                         const auto result = NavigateTo(*m_lastSeen, 1.8f, dt, level);
@@ -202,6 +254,7 @@ namespace ag
                 });
             },
             [&] {
+                m_state = State::Patrolling;
                 const auto& goal = PatrolPoints[m_patrolOrder[m_patrolIndex]];
                 const auto result = NavigateTo(goal, 1.4f, dt, level);
 

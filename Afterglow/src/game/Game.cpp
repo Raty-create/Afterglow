@@ -154,8 +154,9 @@ namespace ag
             return;
 
         m_lantern.Update(deltaSeconds);
+        const auto& camera = m_player.ViewCamera();
         m_caught = m_monster.Update(deltaSeconds, m_level, m_lantern,
-            m_player.FeetPosition(), m_player.ViewCamera().Position());
+            m_player.FeetPosition(), camera.Position(), camera.Forward());
     }
 
     void Game::UpdateLanternInput(const Input& input)
