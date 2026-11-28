@@ -17,6 +17,7 @@ namespace ag
         constexpr float GameOverTransitionSeconds = 3.2f;
         constexpr float GameOverImageFadeSeconds = 1.2f;
         constexpr float GameOverMenuFadeSeconds = 0.7f;
+        constexpr float EscapeLogoHoldSeconds = 3.0f;
     }
 
     Application::Application()
@@ -99,6 +100,14 @@ namespace ag
             return;
         }
 
+        if (m_screen == ScreenState::Escaped)
+        {
+            m_escapeLogoHoldSeconds += deltaSeconds;
+            if (m_escapeLogoHoldSeconds >= EscapeLogoHoldSeconds)
+                BeginFadeOut(ScreenState::Title);
+            return;
+        }
+
         if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE)
             && !(m_screen == ScreenState::Playing && m_game->ReadingNote()))
         {
@@ -127,7 +136,7 @@ namespace ag
 #endif
             m_game->Update(deltaSeconds, m_input);
             if (m_game->IsEscaped())
-                m_screen = ScreenState::Escaped;
+                BeginFadeOut(ScreenState::Escaped);
             else if (m_game->IsCaught())
                 m_caughtSeconds = 0.0f;
         }
@@ -187,9 +196,16 @@ namespace ag
 
     void Application::SwitchScreenWithFadeIn(ScreenState target)
     {
-        m_game->Reset();
+        if (target == ScreenState::Playing || target == ScreenState::Title)
+            m_game->Reset();
+
         if (target == ScreenState::Playing)
             m_window->CaptureCursor();
+        else if (target == ScreenState::Escaped)
+            m_escapeLogoHoldSeconds = 0.0f;
+        else if (target == ScreenState::Title && m_screen == ScreenState::Escaped)
+            m_window->ReleaseCursor();
+
         m_screen = target;
         m_screenTransition = ScreenTransition::FadeIn;
         m_transitionSeconds = 0.0f;
@@ -286,12 +302,11 @@ namespace ag
 
         if (m_screen == ScreenState::Escaped)
         {
-            glClearColor(0.34f, 0.39f, 0.42f, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            m_overlay->RenderEscaped(m_window->Width(), m_window->Height());
             return;
         }
-        else
-            glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
+
+        glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const auto& camera = m_game->Player().ViewCamera();
 #if defined(_DEBUG)

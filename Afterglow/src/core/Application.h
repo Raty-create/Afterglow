@@ -58,6 +58,7 @@ namespace ag
         float           m_transitionSeconds = 0.0f;
         std::optional<float> m_caughtSeconds;
         float           m_gameOverFadeSeconds = 0.0f;
+        float           m_escapeLogoHoldSeconds = 0.0f;
         std::size_t     m_sensitivityIndex = 0;
         bool            m_running = false;
 

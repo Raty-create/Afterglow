@@ -471,6 +471,14 @@ namespace ag
         glDisable(GL_BLEND);
     }
 
+    void ScreenOverlay::DrawTitleLogo(const glm::vec2& pixelToNdc, float centerY) const
+    {
+        const float logoWidth = std::min(TitleWidth, 2.0f * MaxWidthRatio / pixelToNdc.x);
+        m_shader.SetInt("uTextureMode", 2);
+        DrawTexture(m_title, { 0.0f, centerY * pixelToNdc.y },
+            pixelToNdc * (logoWidth / m_title.width), glm::vec4(1.0f));
+    }
+
     void ScreenOverlay::RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
         std::size_t sensitivityIndex) const
     {
@@ -479,10 +487,7 @@ namespace ag
 
         BeginDraw();
         const auto pixelToNdc = PixelToNdc(width, height);
-        const float logoWidth = std::min(TitleWidth, 2.0f * MaxWidthRatio / pixelToNdc.x);
-        m_shader.SetInt("uTextureMode", 2);
-        DrawTexture(m_title, { 0.0f, 158.0f * pixelToNdc.y },
-            pixelToNdc * (logoWidth / m_title.width), glm::vec4(1.0f));
+        DrawTitleLogo(pixelToNdc, 158.0f);
 
         m_shader.SetInt("uTextureMode", 1);
         const glm::vec4 normal{ 0.66f, 0.68f, 0.66f, 1.0f };
@@ -641,8 +646,15 @@ namespace ag
         EndDraw();
     }
 
-    void ScreenOverlay::RenderEscaped(float /*elapsedSeconds*/, int /*batteriesUsed*/) const
+    void ScreenOverlay::RenderEscaped(int width, int height) const
     {
-        // 밝아지는 화면과 함께 플레이 시간/사용한 배터리 수 표시.
+        if (width <= 0 || height <= 0)
+            return;
+
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        BeginDraw();
+        DrawTitleLogo(PixelToNdc(width, height), 0.0f);
+        EndDraw();
     }
 }

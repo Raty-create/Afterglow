@@ -30,7 +30,7 @@ namespace ag
         void RenderCaught(int width, int height, float blur, float darkness);
         void RenderGameOver(int width, int height, const glm::vec2& cursorNdc,
                             float imageOpacity, float menuOpacity) const;
-        void RenderEscaped(float elapsedSeconds, int batteriesUsed) const;
+        void RenderEscaped(int width, int height) const;
 
     private:
         struct OverlayTexture
@@ -47,6 +47,7 @@ namespace ag
                                             GLenum format, const unsigned char* pixels);
         void BeginDraw() const;
         void EndDraw() const;
+        void DrawTitleLogo(const glm::vec2& pixelToNdc, float centerY) const;
         void DrawQuad(const glm::vec2& center, const glm::vec2& halfSize, const glm::vec4& color) const;
         void DrawTexture(const OverlayTexture& texture, const glm::vec2& center,
                          const glm::vec2& pixelToNdc, const glm::vec4& color) const;

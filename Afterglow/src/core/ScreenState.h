@@ -8,7 +8,7 @@ namespace ag
         Settings, // 타이틀의 설정 화면
         Playing,  // 플레이: 1인칭 진행
         GameOver, // 게임오버: 괴물에게 붙잡힘, 재시작 가능
-        Escaped,  // 탈출 성공: 플레이 시간과 사용한 배터리 표시
+        Escaped,  // 탈출 성공: 로고 표시 후 타이틀로 복귀
         Quit      // 종료 요청
     };
 
