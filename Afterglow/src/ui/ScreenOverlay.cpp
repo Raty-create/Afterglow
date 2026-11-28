@@ -1,5 +1,7 @@
 #include "ui/ScreenOverlay.h"
 
+#include "game/Note.h"
+
 #define NOMINMAX
 #undef APIENTRY
 #include <Windows.h>
@@ -12,6 +14,7 @@
 #include <cwchar>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <iterator>
 #include <limits>
 #include <string>
@@ -32,6 +35,15 @@ namespace ag
         constexpr glm::vec2 DecreaseCenter{ -58.0f, MenuFirstRow - MenuRowSpacing };
         constexpr glm::vec2 IncreaseCenter{ 58.0f, MenuFirstRow - MenuRowSpacing };
         constexpr glm::vec2 BackCenter{ 0.0f, MenuFirstRow - 2.0f * MenuRowSpacing };
+        constexpr auto MenuFontFace = L"Pretendard Medium";
+        constexpr auto NoteFontFace = L"Noto Sans KR Light";
+        constexpr int TextMaskPadding = 8;
+        constexpr int NoteWidth = 480;
+        constexpr float NoteHeight = NoteWidth * 297.0f / 210.0f;
+        constexpr int NoteMargin = 36;
+        constexpr int NoteFontHeight = 19;
+        constexpr int NoteFooterFontHeight = 16;
+        constexpr float NoteRowHeight = 29.0f;
 
         glm::vec2 PixelToNdc(int width, int height)
         {
@@ -49,6 +61,74 @@ namespace ag
         {
             return glm::all(glm::lessThanEqual(glm::abs(cursorNdc - center * pixelToNdc),
                 size * pixelToNdc * 0.5f));
+        }
+
+        HFONT CreateUiFont(const wchar_t* fontFace, int fontHeight)
+        {
+            return CreateFontW(-fontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                DEFAULT_PITCH, fontFace);
+        }
+
+        HANDLE LoadPrivateFont(const char* path)
+        {
+            std::ifstream file(path, std::ios::binary);
+            std::vector<char> bytes{ std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
+            if (bytes.empty() || bytes.size() > std::numeric_limits<DWORD>::max())
+                return nullptr;
+
+            DWORD fontCount = 0;
+            return AddFontMemResourceEx(bytes.data(), static_cast<DWORD>(bytes.size()), nullptr, &fontCount);
+        }
+
+        std::vector<std::wstring> WrapNoteLines(std::wstring_view text)
+        {
+            std::vector<std::wstring> lines;
+            const HDC dc = CreateCompatibleDC(nullptr);
+            if (!dc)
+                return lines;
+
+            const HFONT font = CreateUiFont(NoteFontFace, NoteFontHeight);
+            const auto previousFont = font ? SelectObject(dc, font) : nullptr;
+            if (previousFont)
+            {
+                constexpr int maxWidth = NoteWidth - 2 * (NoteMargin + TextMaskPadding);
+                std::wistringstream paragraphs{ std::wstring(text) };
+                std::wstring paragraph;
+                while (std::getline(paragraphs, paragraph))
+                {
+                    std::wstring_view remaining = paragraph;
+                    if (remaining.empty())
+                        lines.emplace_back();
+
+                    while (!remaining.empty())
+                    {
+                        int fit = 0;
+                        SIZE extent{};
+                        if (!GetTextExtentExPointW(dc, remaining.data(), static_cast<int>(remaining.size()),
+                                maxWidth, &fit, nullptr, &extent))
+                            break;
+
+                        auto count = std::min(remaining.size(), static_cast<std::size_t>(std::max(1, fit)));
+                        if (count < remaining.size())
+                        {
+                            const auto space = remaining.rfind(L' ', count);
+                            if (space != std::wstring_view::npos && space > 0)
+                                count = space;
+                        }
+
+                        lines.emplace_back(remaining.substr(0, count));
+                        remaining.remove_prefix(count);
+                        const auto next = remaining.find_first_not_of(L' ');
+                        remaining.remove_prefix(std::min(next, remaining.size()));
+                    }
+                }
+                SelectObject(dc, previousFont);
+            }
+            if (font)
+                DeleteObject(font);
+            DeleteDC(dc);
+            return lines;
         }
     }
 
@@ -135,9 +215,7 @@ namespace ag
         if (!dc)
             return {};
 
-        const HFONT font = CreateFontW(-fontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
-            DEFAULT_PITCH, fontFace);
+        const HFONT font = CreateUiFont(fontFace, fontHeight);
         if (!font)
         {
             DeleteDC(dc);
@@ -152,7 +230,7 @@ namespace ag
         SIZE extent{};
         if (previousFont && GetTextExtentPoint32W(dc, text, length, &extent))
         {
-            constexpr int padding = 8;
+            constexpr int padding = TextMaskPadding;
             mask.width = extent.cx + 2 * padding;
             mask.height = extent.cy + 2 * padding;
 
@@ -248,19 +326,14 @@ namespace ag
             return false;
         }
         constexpr auto fontPath = "assets/fonts/Pretendard-Medium.ttf";
-        std::ifstream fontFile(fontPath, std::ios::binary);
-        std::vector<char> fontBytes{ std::istreambuf_iterator<char>(fontFile), std::istreambuf_iterator<char>() };
-        DWORD fontCount = 0;
-        HANDLE font = nullptr;
-        if (!fontBytes.empty() && fontBytes.size() <= std::numeric_limits<DWORD>::max())
-            font = AddFontMemResourceEx(fontBytes.data(), static_cast<DWORD>(fontBytes.size()), nullptr, &fontCount);
+        const HANDLE font = LoadPrivateFont(fontPath);
         if (!font)
         {
-            std::cerr << "Cannot load menu font: assets/fonts/Pretendard-Medium.ttf\n";
+            std::cerr << "Cannot load menu font: " << fontPath << '\n';
             return false;
         }
 
-        constexpr auto fontFace = L"Pretendard Medium";
+        constexpr auto fontFace = MenuFontFace;
         constexpr std::array menuText{ L"새 게임", L"설정", L"종료" };
         for (std::size_t i = 0; i < m_menu.size(); ++i)
             m_menu[i] = CreateTextMask(menuText[i], fontFace, 24, 2);
@@ -274,6 +347,14 @@ namespace ag
         m_increaseSensitivity = CreateTextMask(L"+", fontFace, 26, 0);
         m_back = CreateTextMask(L"뒤로", fontFace, 20, 1);
         RemoveFontMemResourceEx(font);
+
+        constexpr auto noteFontPath = "assets/fonts/NotoSansKR-Light.ttf";
+        m_noteFont = LoadPrivateFont(noteFontPath);
+        if (!m_noteFont)
+        {
+            std::cerr << "Cannot load note font: " << noteFontPath << '\n';
+            return false;
+        }
 
         const auto isLoaded = [](const OverlayTexture& texture) { return texture.texture != 0; };
         return std::all_of(m_menu.begin(), m_menu.end(), isLoaded)
@@ -294,6 +375,15 @@ namespace ag
             deleteTexture(item);
         for (auto& label : m_sensitivityLabels)
             deleteTexture(label);
+        for (auto& line : m_noteLines)
+            deleteTexture(line);
+        m_noteLines.clear();
+        m_cachedNote.clear();
+        if (m_noteFont)
+        {
+            RemoveFontMemResourceEx(m_noteFont);
+            m_noteFont = nullptr;
+        }
         deleteTexture(m_sensitivityTitle);
         deleteTexture(m_decreaseSensitivity);
         deleteTexture(m_increaseSensitivity);
@@ -405,6 +495,54 @@ namespace ag
         BeginDraw();
         m_shader.SetInt("uTextureMode", 0);
         DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f, 0.0f, 0.0f, opacity });
+        EndDraw();
+    }
+
+    void ScreenOverlay::RenderNote(std::wstring_view text, int width, int height)
+    {
+        if (width <= 0 || height <= 0 || text.empty())
+            return;
+
+        if (m_cachedNote != text)
+        {
+            for (const auto& line : m_noteLines)
+                glDeleteTextures(1, &line.texture);
+            m_noteLines.clear();
+
+            for (const auto& line : WrapNoteLines(text))
+                m_noteLines.push_back(line.empty() ? OverlayTexture{} : CreateTextMask(line.c_str(), NoteFontFace,
+                    NoteFontHeight, 0));
+            m_noteLines.push_back(CreateTextMask(L"F / Esc 닫기", NoteFontFace, NoteFooterFontHeight, 0));
+
+            m_cachedNote = text;
+        }
+
+        const float scale = std::min(0.88f * width / NoteWidth, 0.84f * height / NoteHeight);
+        const glm::vec2 pixelToNdc{ 2.0f * scale / width, 2.0f * scale / height };
+
+        BeginDraw();
+        m_shader.SetInt("uTextureMode", 0);
+        DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f,0.0f,0.0f,0.72f });
+        DrawQuad(glm::vec2(0.0f), glm::vec2(NoteWidth, NoteHeight) * pixelToNdc * 0.5f,
+            glm::vec4(Note::PaperColor, 1.0f));
+
+        m_shader.SetInt("uTextureMode", 1);
+        constexpr glm::vec4 ink{ 0.09f, 0.09f, 0.085f, 1.0f };
+        constexpr glm::vec4 footerInk{ 0.21f, 0.20f, 0.19f, 1.0f };
+        constexpr float left = -NoteWidth * 0.5f + NoteMargin;
+        float y = NoteHeight * 0.5f - NoteMargin - NoteRowHeight * 0.5f;
+        for (std::size_t i = 0; i + 1 < m_noteLines.size(); ++i)
+        {
+            const auto& line = m_noteLines[i];
+            if (line.texture)
+                DrawTexture(line, glm::vec2(left + line.width * 0.5f, y) * pixelToNdc,
+                    pixelToNdc, ink);
+            y -= NoteRowHeight;
+        }
+        const float footerY = -NoteHeight * 0.5f + NoteMargin;
+        if (const auto& closeHint = m_noteLines.back(); closeHint.texture)
+            DrawTexture(closeHint, { 0.0f, footerY * pixelToNdc.y }, pixelToNdc, footerInk);
+
         EndDraw();
     }
 

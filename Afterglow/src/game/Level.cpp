@@ -202,6 +202,13 @@ namespace ag
 
         m_leverPositions[1] = LeverOnNorthWall(lab, 3.8f);
         m_leverPositions[2] = LeverOnNorthWall(utilities, 8.6f);
+
+        m_notePositions = { {
+            { -1.90f, 0.98f, -1.30f },    // 시작방 작업대
+            { -4.80f, 0.98f, 13.65f },    // 기록실 책상
+            { 17.30f, 0.98f, 26.38f }     // 계측실 작업대
+        } };
+
         AddLobbyWing();
     }
 

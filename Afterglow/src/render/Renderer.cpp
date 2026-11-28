@@ -7,6 +7,7 @@
 #include "game/Level.h"
 #include "game/Lantern.h"
 #include "game/Lever.h"
+#include "game/Note.h"
 #include "game/Monster.h"
 #include "game/Player.h"
 
@@ -176,6 +177,12 @@ namespace ag
         const glm::mat4 indicator = glm::scale(glm::translate(base, { 0.125f, 0.185f, 0.0f }), { 0.07f, 0.07f, 0.04f });
         const glm::vec3 color = lever.raised ? glm::vec3(0.30f, 0.70f, 0.52f) : glm::vec3(0.76f, 0.39f, 0.20f);
         DrawMesh(m_cube, indicator, color);
+    }
+
+    void Renderer::DrawNote(const Note& note)
+    {
+        const auto model = glm::scale(glm::translate(glm::mat4(1.0f), note.position), glm::vec3{ 0.22f, 0.008f, 0.29f });
+        DrawMesh(m_cube, model, Note::PaperColor);
     }
 
     void Renderer::DrawMonster(const Monster& monster)

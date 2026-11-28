@@ -10,6 +10,7 @@
 #include "game/Player.h"
 
 #include <array>
+#include <optional>
 
 namespace ag
 {
@@ -35,6 +36,8 @@ namespace ag
         const ag::Lantern& Lantern() const { return m_lantern; }
         const auto& Batteries() const { return m_batteries; }
         const auto& Levers() const { return m_levers; }
+        const auto& Notes() const { return m_notes; }
+        const Note* ReadingNote() const { return m_readingNote ? &m_notes[*m_readingNote] : nullptr; }
         int SpareBatteries() const { return m_spareBatteries; }
 
         int  RaisedLeverCount() const;
@@ -56,6 +59,7 @@ namespace ag
         std::array<Lever, config::LeverCount> m_levers{};
         std::array<BatteryPickup, config::BatteryPickupCount> m_batteries{};
         std::array<Note, config::NoteCount> m_notes{};
+        std::optional<std::size_t> m_readingNote;
 
         int  m_spareBatteries = 0;
         int  m_nextLeverIndex = 0;   // 다음에 올려야 하는 레버 번호

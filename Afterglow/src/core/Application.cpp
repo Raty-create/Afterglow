@@ -96,7 +96,8 @@ namespace ag
             return;
         }
 
-        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
+        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE)
+            && !(m_screen == ScreenState::Playing && m_game->ReadingNote()))
         {
             m_running = false;
             return;
@@ -231,13 +232,19 @@ namespace ag
             m_renderer->DrawBatteryPickup(battery);
         for (const auto& lever : m_game->Levers())
             m_renderer->DrawLever(lever);
+        for (const auto& note : m_game->Notes())
+            m_renderer->DrawNote(note);
         m_renderer->DrawMonster(m_game->Monster());
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
         m_renderer->DrawHeldLantern(m_game->Lantern());
         m_renderer->EndScene();
         if (m_screen == ScreenState::Playing)
+        {
             m_hud->RenderBattery(m_game->Lantern().Charge(), m_game->SpareBatteries(),
                 m_window->Width(), m_window->Height(), m_time.DeltaSeconds());
+            if (const auto* note = m_game->ReadingNote())
+                m_overlay->RenderNote(note->text, m_window->Width(), m_window->Height());
+        }
     }
 
     void Application::RenderTitle()

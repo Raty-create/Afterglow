@@ -53,6 +53,7 @@ namespace ag
         const glm::vec3& SpawnPosition() const { return m_spawnPosition; }
         const auto& BatteryPositions() const { return m_batteryPositions; }
         const auto& LeverPositions() const { return m_leverPositions; }
+        const auto& NotePositions() const { return m_notePositions; }
         void OpenExit() { m_exitDoor.Open(); }
         void ResetExit() { m_exitDoor.Reset(); }
         glm::vec3 ExitDoorCenter() const;
@@ -77,6 +78,7 @@ namespace ag
         glm::vec3 m_spawnPosition{ 0.0f, config::PlayerEyeHeight, -2.0f };
         std::array<glm::vec3, config::BatteryPickupCount> m_batteryPositions{};
         std::array<glm::vec3, config::LeverCount> m_leverPositions{};
+        std::array<glm::vec3, config::NoteCount> m_notePositions{};
 
         ExitDoor m_exitDoor;
 

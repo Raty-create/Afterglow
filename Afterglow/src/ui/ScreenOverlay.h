@@ -5,6 +5,9 @@
 #include "render/Shader.h"
 
 #include <array>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ag
 {
@@ -22,6 +25,7 @@ namespace ag
         void RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
                          std::size_t sensitivityIndex) const;
         void RenderFade(float opacity) const;
+        void RenderNote(std::wstring_view text, int width, int height);
         void RenderGameOver() const;
         void RenderEscaped(float elapsedSeconds, int batteriesUsed) const;
 
@@ -54,5 +58,8 @@ namespace ag
         OverlayTexture m_decreaseSensitivity;
         OverlayTexture m_increaseSensitivity;
         OverlayTexture m_back;
+        void* m_noteFont = nullptr;
+        std::wstring m_cachedNote;
+        std::vector<OverlayTexture> m_noteLines;
     };
 }
