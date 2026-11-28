@@ -91,18 +91,24 @@ namespace ag
 
     void Renderer::BeginScene(const Camera& camera, const Lantern& lantern, const glm::vec3& lanternDirection)
     {
+        const auto light = lantern.Light();
+        BeginScene(camera, lanternDirection, { 1.0f, 0.92f, 0.78f }, light.range, light.intensity);
+    }
+
+    void Renderer::BeginScene(const Camera& camera, const glm::vec3& lightDirection,
+        const glm::vec3& lightColor, float lightRange, float lightIntensity)
+    {
         BeginScene(camera);
 
-        const auto light = lantern.Light();
         m_sceneUnlit = false;
         m_sceneShader.SetInt("uUnlit", 0);
-        m_sceneShader.SetInt("uLightOn", light.intensity > 0.0f ? 1 : 0);
+        m_sceneShader.SetInt("uLightOn", lightIntensity > 0.0f ? 1 : 0);
         m_sceneShader.SetVec3("uLightPos", camera.Position());
-        m_sceneShader.SetVec3("uLightDir", lanternDirection);
-        m_sceneShader.SetVec3("uLightColor", { 1.0f, 0.92f, 0.78f });
+        m_sceneShader.SetVec3("uLightDir", lightDirection);
+        m_sceneShader.SetVec3("uLightColor", lightColor);
         m_sceneShader.SetVec3("uEyeDir", -camera.Forward());
-        m_sceneShader.SetFloat("uLightRange", light.range);
-        m_sceneShader.SetFloat("uLightIntensity", light.intensity);
+        m_sceneShader.SetFloat("uLightRange", lightRange);
+        m_sceneShader.SetFloat("uLightIntensity", lightIntensity);
     }
 
     void Renderer::BeginScene(const Camera& camera)

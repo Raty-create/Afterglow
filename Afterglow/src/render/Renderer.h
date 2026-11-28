@@ -27,6 +27,8 @@ namespace ag
 
         // 뷰/투영 행렬과 랜턴(스포트라이트) 파라미터를 셰이더에 올린다.
         void BeginScene(const Camera& camera, const Lantern& lantern, const glm::vec3& lanternDirection);
+        void BeginScene(const Camera& camera, const glm::vec3& lightDirection,
+                        const glm::vec3& lightColor, float lightRange, float lightIntensity);
         void BeginScene(const Camera& camera);
         void DrawLevel();
         void DrawExitDoor(const Level& level);

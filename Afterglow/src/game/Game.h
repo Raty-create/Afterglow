@@ -27,6 +27,7 @@ namespace ag
 
         // 한 프레임 진행. 결과는 IsCaught()/IsEscaped() 로 확인해 화면 상태를 바꾼다.
         void Update(float deltaSeconds, const Input& input);
+        void SetMouseSensitivity(float sensitivity) { m_player.SetMouseSensitivity(sensitivity); }
 
         const ag::Level&   Level() const { return m_level; }
         const ag::Player&  Player() const { return m_player; }

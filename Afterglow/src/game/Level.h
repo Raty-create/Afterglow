@@ -55,6 +55,7 @@ namespace ag
         const auto& LeverPositions() const { return m_leverPositions; }
         void OpenExit() { m_exitDoor.Open(); }
         void ResetExit() { m_exitDoor.Reset(); }
+        glm::vec3 ExitDoorCenter() const;
         std::array<Wall, 2> ExitDoorPanels() const;
 
     private:

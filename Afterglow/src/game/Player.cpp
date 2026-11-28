@@ -19,8 +19,8 @@ namespace ag
 
     void Player::Update(float deltaSeconds, const Input& input, const Level& level)
     {
-        m_camera.AddLook(input.MouseDeltaX() * config::MouseSensitivity,
-                         input.MouseDeltaY() * config::MouseSensitivity);
+        m_camera.AddLook(input.MouseDeltaX() * m_mouseSensitivity,
+                         input.MouseDeltaY() * m_mouseSensitivity);
 
         glm::vec3 forward = m_camera.Forward();
         forward.y = 0.0f;

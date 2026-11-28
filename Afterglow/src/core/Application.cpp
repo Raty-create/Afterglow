@@ -3,13 +3,23 @@
 #include "core/Config.h"
 #include "game/Game.h"
 #include "platform/Window.h"
+#include "render/Camera.h"
 #include "render/Renderer.h"
 #include "ui/HUD.h"
 #include "ui/ScreenOverlay.h"
 
 namespace ag
 {
-    Application::Application() = default;
+    namespace
+    {
+        constexpr float TitleFadeOutSeconds = 1.05f;
+        constexpr float GameFadeInSeconds = 1.25f;
+    }
+
+    Application::Application()
+        : m_sensitivityIndex(config::MouseSensitivityPercent.size() / 2)
+    {
+    }
     Application::~Application() = default;
 
     bool Application::Initialize()
@@ -26,12 +36,12 @@ namespace ag
         m_hud  = new HUD();
         m_overlay = new ScreenOverlay();
 
-        if (!m_game->Initialize() || !m_renderer->PrepareLevel(m_game->Level()) || !m_hud->Initialize())
+        if (!m_game->Initialize() || !m_renderer->PrepareLevel(m_game->Level())
+            || !m_hud->Initialize() || !m_overlay->Initialize())
             return false;
 
         m_time.Reset();
-        m_screen  = ScreenState::Playing;
-        m_window->CaptureCursor();
+        m_screen = ScreenState::Title;
         m_running = true;
         return true;
     }
@@ -61,12 +71,31 @@ namespace ag
                 m_renderer->SetViewport(width, height);
 
             Render();
+            RenderStartFade();
             m_window->SwapBuffers();
         }
     }
 
     void Application::Update(float deltaSeconds)
     {
+        if (m_startTransition != StartTransition::None)
+        {
+            UpdateStartTransition(deltaSeconds);
+            return;
+        }
+
+        if (m_screen == ScreenState::Settings)
+        {
+            UpdateSettings();
+            return;
+        }
+
+        if (m_screen == ScreenState::Title)
+        {
+            UpdateTitleMenu();
+            return;
+        }
+
         if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
         {
             m_running = false;
@@ -85,8 +114,101 @@ namespace ag
         }
     }
 
+    void Application::UpdateTitleMenu()
+    {
+        const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT);
+        if (!click)
+            return;
+
+        switch (ScreenOverlay::TitleItemAt(*click, m_window->Width(), m_window->Height()))
+        {
+        case TitleMenuItem::NewGame:
+            m_startTransition = StartTransition::FadeOut;
+            m_transitionSeconds = 0.0f;
+            break;
+        case TitleMenuItem::Settings:
+            m_screen = ScreenState::Settings;
+            break;
+        case TitleMenuItem::Quit:
+            m_screen = ScreenState::Quit;
+            m_running = false;
+            break;
+        case TitleMenuItem::Count:
+            break;
+        }
+    }
+
+    void Application::UpdateStartTransition(float deltaSeconds)
+    {
+        m_transitionSeconds += deltaSeconds;
+        if (m_startTransition == StartTransition::FadeOut)
+        {
+            if (m_transitionSeconds < TitleFadeOutSeconds)
+                return;
+
+            // 화면이 완전히 어두워진 시점에 플레이어 시점으로 전환한다.
+            m_game->Reset();
+            m_window->CaptureCursor();
+            m_screen = ScreenState::Playing;
+            m_startTransition = StartTransition::FadeIn;
+            m_transitionSeconds = 0.0f;
+        }
+        else if (m_transitionSeconds >= GameFadeInSeconds)
+        {
+            m_startTransition = StartTransition::None;
+            m_time.Reset();
+        }
+    }
+
+    void Application::RenderStartFade()
+    {
+        if (m_startTransition == StartTransition::None)
+            return;
+
+        const bool fadeOut = m_startTransition == StartTransition::FadeOut;
+        const float duration = fadeOut ? TitleFadeOutSeconds : GameFadeInSeconds;
+        const float progress = glm::smoothstep(0.0f, duration, m_transitionSeconds);
+        m_overlay->RenderFade(fadeOut ? progress : 1.0f - progress);
+    }
+
+    void Application::UpdateSettings()
+    {
+        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
+        {
+            m_screen = ScreenState::Title;
+            return;
+        }
+
+        const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT);
+        if (!click)
+            return;
+
+        const auto control = ScreenOverlay::SettingsControlAt(*click, m_window->Width(), m_window->Height());
+        using Control = ScreenOverlay::SettingsControl;
+        if (control == Control::Back)
+        {
+            m_screen = ScreenState::Title;
+            return;
+        }
+
+        const auto previousIndex = m_sensitivityIndex;
+        if (control == Control::Decrease && m_sensitivityIndex > 0)
+            --m_sensitivityIndex;
+        else if (control == Control::Increase && m_sensitivityIndex + 1 < config::MouseSensitivityPercent.size())
+            ++m_sensitivityIndex;
+
+        if (m_sensitivityIndex != previousIndex)
+            m_game->SetMouseSensitivity(config::MouseSensitivity * config::MouseSensitivityPercent[m_sensitivityIndex] / 100.0f);
+    }
+
     void Application::Render()
     {
+        if (m_screen == ScreenState::Title || m_screen == ScreenState::Settings)
+        {
+            RenderTitle();
+            return;
+        }
+
         if (m_screen == ScreenState::Escaped)
         {
             glClearColor(0.34f, 0.39f, 0.42f, 1.0f);
@@ -118,10 +240,34 @@ namespace ag
                 m_window->Width(), m_window->Height(), m_time.DeltaSeconds());
     }
 
+    void Application::RenderTitle()
+    {
+        const auto& level = m_game->Level();
+        const glm::vec3 doorCenter = level.ExitDoorCenter();
+
+        Camera camera;
+        // 2층 계단 오른쪽 난간 뒤에서 로비와 정문을 함께 내려다본다.
+        camera.SetFovY(62.0f);
+        camera.SetPosition(doorCenter + glm::vec3(4.3f, 4.325f, 19.8f));
+        camera.LookAt(doorCenter + glm::vec3(-1.4f, 1.65f, 0.0f));
+
+        glClearColor(0.015f, 0.021f, 0.019f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        m_renderer->BeginScene(camera, camera.Forward(), { 0.63f, 0.76f, 0.72f }, 38.0f, 0.78f);
+        m_renderer->DrawLevel();
+        m_renderer->DrawExitDoor(level);
+        m_renderer->EndScene();
+
+        m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),
+            m_screen == ScreenState::Settings, m_sensitivityIndex);
+    }
+
     void Application::Shutdown()
     {
         m_running = false;
 
+        if (m_overlay)
+            m_overlay->Shutdown();
         delete m_overlay;
         if (m_hud)
             m_hud->Shutdown();

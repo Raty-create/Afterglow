@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 namespace ag
 {
     // 키보드/마우스 상태를 프레임 단위로 보관한다.
@@ -14,7 +16,7 @@ namespace ag
         void OnKeyUp(int keyCode);
         void OnMouseMove(float deltaX, float deltaY);
         void OnMouseWheel(float delta);
-        void OnMouseButton(int button, bool down);
+        void OnMouseButton(int button, bool down, const glm::vec2& cursorNdc);
 
         /* --- 게임 로직에서 조회 --- */
         bool IsKeyDown(int keyCode) const;
@@ -26,6 +28,7 @@ namespace ag
 
         bool IsMouseButtonDown(int button) const;
         bool WasMouseButtonPressed(int button) const;
+        std::optional<glm::vec2> MousePressPosition(int button) const;
 
         static constexpr int KeyCount = GLFW_KEY_LAST + 1;
         static constexpr int MouseButtons = 3;
@@ -35,6 +38,7 @@ namespace ag
         bool m_keyPressed[KeyCount] = {};
         bool m_mouseDown[MouseButtons] = {};
         bool m_mousePressed[MouseButtons] = {};
+        glm::vec2 m_mousePressPosition[MouseButtons]{};
 
         float m_mouseDeltaX = 0.0f;
         float m_mouseDeltaY = 0.0f;

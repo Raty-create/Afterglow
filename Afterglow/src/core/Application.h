@@ -4,6 +4,8 @@
 #include "core/Time.h"
 #include "platform/Input.h"
 
+#include <cstddef>
+
 namespace ag
 {
     class Window;
@@ -28,8 +30,15 @@ namespace ag
         void SetScreen(ScreenState next) { m_screen = next; }
 
     private:
+        enum class StartTransition { None, FadeOut, FadeIn };
+
         void Update(float deltaSeconds);
+        void UpdateTitleMenu();
+        void UpdateSettings();
+        void UpdateStartTransition(float deltaSeconds);
         void Render();
+        void RenderTitle();
+        void RenderStartFade();
 
         Window*         m_window  = nullptr;
         Renderer*       m_renderer = nullptr;
@@ -40,6 +49,9 @@ namespace ag
         Input           m_input;
         Time            m_time;
         ScreenState     m_screen  = ScreenState::Title;
+        StartTransition m_startTransition = StartTransition::None;
+        float           m_transitionSeconds = 0.0f;
+        std::size_t     m_sensitivityIndex = 0;
         bool            m_running = false;
 
 #if defined(_DEBUG)

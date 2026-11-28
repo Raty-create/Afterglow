@@ -482,11 +482,16 @@ namespace ag
         return found;
     }
 
+    glm::vec3 Level::ExitDoorCenter() const
+    {
+        return { FrontDoorX, LobbyFloorY + (FrontDoorHeight - 0.1f) * 0.5f, FrontDoorZ };
+    }
+
     std::array<Wall, 2> Level::ExitDoorPanels() const
     {
         constexpr float halfWidth = FrontDoorWidth * 0.5f;
         constexpr float panelHeight = FrontDoorHeight - 0.1f;
-        const float y = LobbyFloorY + panelHeight * 0.5f;
+        const glm::vec3 center = ExitDoorCenter();
         const glm::vec3 color{ 0.37f, 0.42f, 0.40f };
 
         std::array<Wall, 2> panels{};
@@ -496,14 +501,14 @@ namespace ag
             if (m_exitDoor.IsOpen())
             {
                 panels[i] = {
-                    { FrontDoorX + side * (halfWidth - 0.12f), y, FrontDoorZ - 0.53f },
+                    center + glm::vec3(side * (halfWidth - 0.12f), 0.0f, -0.53f),
                     { 0.08f, panelHeight, 0.98f }, color
                 };
             }
             else
             {
                 panels[i] = {
-                    { FrontDoorX + side * (halfWidth * 0.5f - 0.06f), y, FrontDoorZ + 0.14f },
+                    center + glm::vec3(side * (halfWidth * 0.5f - 0.06f), 0.0f, 0.14f),
                     { halfWidth - 0.14f, panelHeight, 0.08f }, color
                 };
             }

@@ -6,6 +6,18 @@
 
 namespace ag
 {
+    void Camera::LookAt(const glm::vec3& target)
+    {
+        const glm::vec3 offset = target - m_position;
+        if (offset == glm::vec3(0.0f))
+            return;
+
+        const float horizontal = glm::length(glm::vec2(offset.x, offset.z));
+        m_yawDeg = glm::degrees(std::atan2(offset.x, offset.z));
+        m_pitchDeg = glm::clamp(glm::degrees(std::atan2(offset.y, horizontal)),
+            -config::PitchLimitDeg, config::PitchLimitDeg);
+    }
+
     void Camera::AddLook(float deltaXDeg, float deltaYDeg)
     {
         // +Z를 볼 때 뷰 행렬의 오른쪽은 -X 방향이다.

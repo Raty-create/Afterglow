@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 // 게임 전역 튜닝 값.
 // 흩어진 매직 넘버를 한 곳에 모아 밸런스 조정을 쉽게 한다.
 
@@ -15,6 +17,7 @@ namespace ag::config
     /* ------------------------- 플레이어 ------------------------- */
     inline constexpr float PitchLimitDeg = 85.0f;
     inline constexpr float MouseSensitivity = 0.10f;    // 도/픽셀
+    inline constexpr std::array MouseSensitivityPercent{ 50, 75, 100, 125, 150 };
     inline constexpr float PlayerWalkSpeed = 3.0f;      // m/초
     inline constexpr float PlayerEyeHeight = 1.6f;      // m
 
