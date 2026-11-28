@@ -21,12 +21,15 @@ namespace ag
         void Shutdown();
 
         static TitleMenuItem TitleItemAt(const glm::vec2& cursorNdc, int width, int height);
+        static GameOverMenuItem GameOverItemAt(const glm::vec2& cursorNdc, int width, int height);
         static SettingsControl SettingsControlAt(const glm::vec2& cursorNdc, int width, int height);
         void RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
                          std::size_t sensitivityIndex) const;
         void RenderFade(float opacity) const;
         void RenderNote(std::wstring_view text, int width, int height);
-        void RenderGameOver() const;
+        void RenderCaught(int width, int height, float blur, float darkness);
+        void RenderGameOver(int width, int height, const glm::vec2& cursorNdc,
+                            float imageOpacity, float menuOpacity) const;
         void RenderEscaped(float elapsedSeconds, int batteriesUsed) const;
 
     private:
@@ -52,7 +55,10 @@ namespace ag
         GLuint m_vao = 0;
         GLuint m_vbo = 0;
         OverlayTexture m_title;
+        OverlayTexture m_gameOver;
+        OverlayTexture m_sceneCapture;
         std::array<OverlayTexture, static_cast<std::size_t>(TitleMenuItem::Count)> m_menu;
+        std::array<OverlayTexture, static_cast<std::size_t>(GameOverMenuItem::Count)> m_gameOverMenu;
         std::array<OverlayTexture, config::MouseSensitivityPercent.size()> m_sensitivityLabels;
         OverlayTexture m_sensitivityTitle;
         OverlayTexture m_decreaseSensitivity;

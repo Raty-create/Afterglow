@@ -19,4 +19,12 @@ namespace ag
         Quit,
         Count
     };
+
+    enum class GameOverMenuItem
+    {
+        Restart,
+        Title,
+        Quit,
+        Count
+    };
 }

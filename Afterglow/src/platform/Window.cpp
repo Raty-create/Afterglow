@@ -104,6 +104,12 @@ namespace ag
 		m_hasCursorSample = false;
 	}
 
+	void Window::ReleaseCursor()
+	{
+		glfwSetInputMode(m_handle, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+		m_hasCursorSample = false;
+	}
+
 	glm::vec2 Window::CursorNdc() const
 	{
 		int width, height;

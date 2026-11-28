@@ -56,6 +56,11 @@ namespace ag
             return { 0.0f, MenuFirstRow - MenuRowSpacing * index };
         }
 
+        glm::vec2 GameOverItemCenter(std::size_t index)
+        {
+            return { 0.0f, -70.0f - MenuRowSpacing * index };
+        }
+
         bool Contains(const glm::vec2& cursorNdc, const glm::vec2& center,
             const glm::vec2& size, const glm::vec2& pixelToNdc)
         {
@@ -142,6 +147,18 @@ namespace ag
             if (Contains(cursorNdc, MenuItemCenter(i), { 138.0f, 44.0f }, pixelToNdc))
                 return static_cast<TitleMenuItem>(i);
         return TitleMenuItem::Count;
+    }
+
+    GameOverMenuItem ScreenOverlay::GameOverItemAt(const glm::vec2& cursorNdc, int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+            return GameOverMenuItem::Count;
+
+        const auto pixelToNdc = PixelToNdc(width, height);
+        for (std::size_t i = 0; i < static_cast<std::size_t>(GameOverMenuItem::Count); ++i)
+            if (Contains(cursorNdc, GameOverItemCenter(i), { 240.0f, 44.0f }, pixelToNdc))
+                return static_cast<GameOverMenuItem>(i);
+        return GameOverMenuItem::Count;
     }
 
     ScreenOverlay::SettingsControl ScreenOverlay::SettingsControlAt(const glm::vec2& cursorNdc,
@@ -325,6 +342,13 @@ namespace ag
             std::cerr << "Cannot load title image: assets/textures/afterglow-title-v4.png\n";
             return false;
         }
+        m_gameOver = LoadPng(L"assets/textures/game-over.png");
+        if (!m_gameOver.texture)
+        {
+            std::cerr << "Cannot load Game Over image: assets/textures/game-over.png\n";
+            return false;
+        }
+
         constexpr auto fontPath = "assets/fonts/Pretendard-Medium.ttf";
         const HANDLE font = LoadPrivateFont(fontPath);
         if (!font)
@@ -337,6 +361,9 @@ namespace ag
         constexpr std::array menuText{ L"새 게임", L"설정", L"종료" };
         for (std::size_t i = 0; i < m_menu.size(); ++i)
             m_menu[i] = CreateTextMask(menuText[i], fontFace, 24, 2);
+        constexpr std::array gameOverMenuText{ L"재시작", L"타이틀로 돌아가기", L"종료" };
+        for (std::size_t i = 0; i < m_gameOverMenu.size(); ++i)
+            m_gameOverMenu[i] = CreateTextMask(gameOverMenuText[i], fontFace, 24, 2);
         for (std::size_t i = 0; i < m_sensitivityLabels.size(); ++i)
         {
             const auto label = std::to_wstring(config::MouseSensitivityPercent[i]) + L"%";
@@ -358,6 +385,7 @@ namespace ag
 
         const auto isLoaded = [](const OverlayTexture& texture) { return texture.texture != 0; };
         return std::all_of(m_menu.begin(), m_menu.end(), isLoaded)
+            && std::all_of(m_gameOverMenu.begin(), m_gameOverMenu.end(), isLoaded)
             && std::all_of(m_sensitivityLabels.begin(), m_sensitivityLabels.end(), isLoaded)
             && isLoaded(m_sensitivityTitle) && isLoaded(m_decreaseSensitivity) && isLoaded(m_increaseSensitivity)
             && isLoaded(m_back);
@@ -371,7 +399,11 @@ namespace ag
             texture = {};
         };
         deleteTexture(m_title);
+        deleteTexture(m_gameOver);
+        deleteTexture(m_sceneCapture);
         for (auto& item : m_menu)
+            deleteTexture(item);
+        for (auto& item : m_gameOverMenu)
             deleteTexture(item);
         for (auto& label : m_sensitivityLabels)
             deleteTexture(label);
@@ -546,9 +578,67 @@ namespace ag
         EndDraw();
     }
 
-    void ScreenOverlay::RenderGameOver() const
+    void ScreenOverlay::RenderCaught(int width, int height, float blur, float darkness)
     {
-        // 붉게 암전되는 연출 후 재시작(R) 안내.
+        if (width <= 0 || height <= 0 || (blur <= 0.0f && darkness <= 0.0f))
+            return;
+
+        if (m_sceneCapture.width != width || m_sceneCapture.height != height)
+        {
+            glDeleteTextures(1, &m_sceneCapture.texture);
+            m_sceneCapture = UploadTexture(width, height, GL_RGB8, GL_RGB, nullptr);
+        }
+
+        if (!m_sceneCapture.texture)
+        {
+            RenderFade(darkness);
+            return;
+        }
+
+        BeginDraw();
+        glBindTexture(GL_TEXTURE_2D, m_sceneCapture.texture);
+        glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+        m_shader.SetInt("uTextureMode", 3);
+        m_shader.SetFloat("uBlurRadius", 15.0f * (height / 1080.0f) * blur);
+        DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), glm::vec4(glm::vec3(1.0f - darkness), 1.0f));
+        EndDraw();
+    }
+
+    void ScreenOverlay::RenderGameOver(int width, int height, const glm::vec2& cursorNdc,
+        float imageOpacity, float menuOpacity) const
+    {
+        if (width <= 0 || height <= 0)
+            return;
+
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        if (imageOpacity <= 0.0f)
+            return;
+
+        constexpr float preferredWidth = 850.0f;
+        constexpr float centerY = 130.0f;
+        const auto pixelToNdc = PixelToNdc(width, height);
+        const float imageWidth = std::min(preferredWidth, 2.0f * MaxWidthRatio / pixelToNdc.x);
+        BeginDraw();
+        m_shader.SetInt("uTextureMode", 2);
+        DrawTexture(m_gameOver, { 0.0f, centerY * pixelToNdc.y },
+            pixelToNdc * (imageWidth / m_gameOver.width), { 1.0f, 1.0f, 1.0f, imageOpacity });
+
+        if (menuOpacity > 0.0f)
+        {
+            const auto hovered = menuOpacity >= 1.0f ? GameOverItemAt(cursorNdc, width, height) : GameOverMenuItem::Count;
+            const glm::vec3 normal{ 0.72f, 0.68f, 0.67f };
+            const glm::vec3 highlight{ 0.99f, 0.66f, 0.63f };
+            m_shader.SetInt("uTextureMode", 1);
+            for (std::size_t i = 0; i < m_gameOverMenu.size(); ++i)
+            {
+                const auto& color = i == static_cast<std::size_t>(hovered) ? highlight : normal;
+                DrawTexture(m_gameOverMenu[i], GameOverItemCenter(i) * pixelToNdc, pixelToNdc,
+                    glm::vec4(color, menuOpacity));
+            }
+        }
+
+        EndDraw();
     }
 
     void ScreenOverlay::RenderEscaped(float /*elapsedSeconds*/, int /*batteriesUsed*/) const

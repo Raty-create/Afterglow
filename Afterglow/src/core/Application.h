@@ -5,6 +5,7 @@
 #include "platform/Input.h"
 
 #include <cstddef>
+#include <optional>
 
 namespace ag
 {
@@ -30,15 +31,18 @@ namespace ag
         void SetScreen(ScreenState next) { m_screen = next; }
 
     private:
-        enum class StartTransition { None, FadeOut, FadeIn };
+        enum class ScreenTransition { None, FadeOut, FadeIn };
 
         void Update(float deltaSeconds);
         void UpdateTitleMenu();
         void UpdateSettings();
-        void UpdateStartTransition(float deltaSeconds);
+        void UpdateGameOver(float deltaSeconds);
+        void UpdateScreenTransition(float deltaSeconds);
+        void BeginFadeOut(ScreenState target);
+        void SwitchScreenWithFadeIn(ScreenState target);
         void Render();
         void RenderTitle();
-        void RenderStartFade();
+        void RenderScreenFade();
 
         Window*         m_window  = nullptr;
         Renderer*       m_renderer = nullptr;
@@ -49,8 +53,11 @@ namespace ag
         Input           m_input;
         Time            m_time;
         ScreenState     m_screen  = ScreenState::Title;
-        StartTransition m_startTransition = StartTransition::None;
+        ScreenTransition m_screenTransition = ScreenTransition::None;
+        ScreenState     m_transitionTarget = ScreenState::Playing;
         float           m_transitionSeconds = 0.0f;
+        std::optional<float> m_caughtSeconds;
+        float           m_gameOverFadeSeconds = 0.0f;
         std::size_t     m_sensitivityIndex = 0;
         bool            m_running = false;
 

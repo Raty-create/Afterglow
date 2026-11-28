@@ -97,7 +97,7 @@ namespace ag
     {
         m_player.Reset(m_level.SpawnPosition());
         m_monster.Reset({ 0.0f,0.0f,20.0f });
-        m_lantern.Refill();
+        m_lantern = ag::Lantern{};
         m_level.ResetExit();
         m_spareBatteries = 1;
         const auto& batteryPositions = m_level.BatteryPositions();

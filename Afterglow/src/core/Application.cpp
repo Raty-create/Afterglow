@@ -12,8 +12,11 @@ namespace ag
 {
     namespace
     {
-        constexpr float TitleFadeOutSeconds = 1.05f;
-        constexpr float GameFadeInSeconds = 1.25f;
+        constexpr float ScreenFadeOutSeconds = 1.05f;
+        constexpr float ScreenFadeInSeconds = 1.25f;
+        constexpr float GameOverTransitionSeconds = 3.2f;
+        constexpr float GameOverImageFadeSeconds = 1.2f;
+        constexpr float GameOverMenuFadeSeconds = 0.7f;
     }
 
     Application::Application()
@@ -71,16 +74,16 @@ namespace ag
                 m_renderer->SetViewport(width, height);
 
             Render();
-            RenderStartFade();
+            RenderScreenFade();
             m_window->SwapBuffers();
         }
     }
 
     void Application::Update(float deltaSeconds)
     {
-        if (m_startTransition != StartTransition::None)
+        if (m_screenTransition != ScreenTransition::None)
         {
-            UpdateStartTransition(deltaSeconds);
+            UpdateScreenTransition(deltaSeconds);
             return;
         }
 
@@ -105,6 +108,19 @@ namespace ag
 
         if (m_screen == ScreenState::Playing)
         {
+            if (m_caughtSeconds)
+            {
+                *m_caughtSeconds += deltaSeconds;
+                if (*m_caughtSeconds >= GameOverTransitionSeconds)
+                {
+                    m_caughtSeconds.reset();
+                    m_gameOverFadeSeconds = 0.0f;
+                    m_screen = ScreenState::GameOver;
+                    m_window->ReleaseCursor();
+                }
+                return;
+            }
+
 #if defined(_DEBUG)
             if (m_input.WasKeyPressed(GLFW_KEY_L))
                 m_debugUnlit = !m_debugUnlit;
@@ -112,6 +128,12 @@ namespace ag
             m_game->Update(deltaSeconds, m_input);
             if (m_game->IsEscaped())
                 m_screen = ScreenState::Escaped;
+            else if (m_game->IsCaught())
+                m_caughtSeconds = 0.0f;
+        }
+        else if (m_screen == ScreenState::GameOver)
+        {
+            UpdateGameOver(deltaSeconds);
         }
     }
 
@@ -124,8 +146,7 @@ namespace ag
         switch (ScreenOverlay::TitleItemAt(*click, m_window->Width(), m_window->Height()))
         {
         case TitleMenuItem::NewGame:
-            m_startTransition = StartTransition::FadeOut;
-            m_transitionSeconds = 0.0f;
+            BeginFadeOut(ScreenState::Playing);
             break;
         case TitleMenuItem::Settings:
             m_screen = ScreenState::Settings;
@@ -139,35 +160,78 @@ namespace ag
         }
     }
 
-    void Application::UpdateStartTransition(float deltaSeconds)
+    void Application::UpdateScreenTransition(float deltaSeconds)
     {
         m_transitionSeconds += deltaSeconds;
-        if (m_startTransition == StartTransition::FadeOut)
+        if (m_screenTransition == ScreenTransition::FadeOut)
         {
-            if (m_transitionSeconds < TitleFadeOutSeconds)
+            if (m_transitionSeconds < ScreenFadeOutSeconds)
                 return;
 
-            // 화면이 완전히 어두워진 시점에 플레이어 시점으로 전환한다.
-            m_game->Reset();
-            m_window->CaptureCursor();
-            m_screen = ScreenState::Playing;
-            m_startTransition = StartTransition::FadeIn;
-            m_transitionSeconds = 0.0f;
+            // 화면이 완전히 어두워진 시점에 목적 화면으로 전환한다.
+            SwitchScreenWithFadeIn(m_transitionTarget);
         }
-        else if (m_transitionSeconds >= GameFadeInSeconds)
+        else if (m_transitionSeconds >= ScreenFadeInSeconds)
         {
-            m_startTransition = StartTransition::None;
+            m_screenTransition = ScreenTransition::None;
             m_time.Reset();
         }
     }
 
-    void Application::RenderStartFade()
+    void Application::BeginFadeOut(ScreenState target)
     {
-        if (m_startTransition == StartTransition::None)
+        m_transitionTarget = target;
+        m_screenTransition = ScreenTransition::FadeOut;
+        m_transitionSeconds = 0.0f;
+    }
+
+    void Application::SwitchScreenWithFadeIn(ScreenState target)
+    {
+        m_game->Reset();
+        if (target == ScreenState::Playing)
+            m_window->CaptureCursor();
+        m_screen = target;
+        m_screenTransition = ScreenTransition::FadeIn;
+        m_transitionSeconds = 0.0f;
+    }
+
+    void Application::UpdateGameOver(float deltaSeconds)
+    {
+        constexpr float fadeSeconds = GameOverImageFadeSeconds + GameOverMenuFadeSeconds;
+        if (m_gameOverFadeSeconds < fadeSeconds)
+        {
+            m_gameOverFadeSeconds = glm::min(m_gameOverFadeSeconds + deltaSeconds, fadeSeconds);
+            return;
+        }
+
+        const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT);
+        if (!click)
             return;
 
-        const bool fadeOut = m_startTransition == StartTransition::FadeOut;
-        const float duration = fadeOut ? TitleFadeOutSeconds : GameFadeInSeconds;
+        switch (ScreenOverlay::GameOverItemAt(*click, m_window->Width(), m_window->Height()))
+        {
+        case GameOverMenuItem::Restart:
+            SwitchScreenWithFadeIn(ScreenState::Playing);
+            break;
+        case GameOverMenuItem::Title:
+            BeginFadeOut(ScreenState::Title);
+            break;
+        case GameOverMenuItem::Quit:
+            m_screen = ScreenState::Quit;
+            m_running = false;
+            break;
+        case GameOverMenuItem::Count:
+            break;
+        }
+    }
+
+    void Application::RenderScreenFade()
+    {
+        if (m_screenTransition == ScreenTransition::None)
+            return;
+
+        const bool fadeOut = m_screenTransition == ScreenTransition::FadeOut;
+        const float duration = fadeOut ? ScreenFadeOutSeconds : ScreenFadeInSeconds;
         const float progress = glm::smoothstep(0.0f, duration, m_transitionSeconds);
         m_overlay->RenderFade(fadeOut ? progress : 1.0f - progress);
     }
@@ -210,6 +274,16 @@ namespace ag
             return;
         }
 
+        if (m_screen == ScreenState::GameOver)
+        {
+            const float imageOpacity = glm::smoothstep(0.0f, GameOverImageFadeSeconds, m_gameOverFadeSeconds);
+            const float menuOpacity = glm::smoothstep(GameOverImageFadeSeconds,
+                GameOverImageFadeSeconds + GameOverMenuFadeSeconds, m_gameOverFadeSeconds);
+            m_overlay->RenderGameOver(m_window->Width(), m_window->Height(), m_window->CursorNdc(),
+                imageOpacity, menuOpacity);
+            return;
+        }
+
         if (m_screen == ScreenState::Escaped)
         {
             glClearColor(0.34f, 0.39f, 0.42f, 1.0f);
@@ -244,6 +318,13 @@ namespace ag
                 m_window->Width(), m_window->Height(), m_time.DeltaSeconds());
             if (const auto* note = m_game->ReadingNote())
                 m_overlay->RenderNote(note->text, m_window->Width(), m_window->Height());
+            if (m_caughtSeconds)
+            {
+                const float progress = *m_caughtSeconds / GameOverTransitionSeconds;
+                const float blur = glm::smoothstep(0.0f, 0.85f, progress);
+                const float darkness = glm::smoothstep(0.0f, 1.0f, progress);
+                m_overlay->RenderCaught(m_window->Width(), m_window->Height(), blur, darkness);
+            }
         }
     }
 
