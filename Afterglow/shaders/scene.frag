@@ -13,6 +13,12 @@ uniform int uLightOn;
 uniform int uUseCorridorTextures;
 uniform sampler2D uCorridorWallColor, uCorridorWallNormal, uCorridorWallSurface;
 uniform sampler2D uCorridorFloorColor, uCorridorFloorNormal, uCorridorFloorSurface;
+struct CorridorBounds {
+    vec3 minCorner;
+    vec3 maxCorner;
+};
+uniform CorridorBounds uResearchCorridors[2];
+uniform float uCorridorWallInset;
 uniform vec3 uLightPos, uLightDir, uLightColor, uEyePos;
 uniform float uLightRange;       // 빛이 닿는 거리(m)
 uniform float uLightIntensity;   // 0.0 ~ 1.0 (랜턴 밝기)
@@ -57,29 +63,38 @@ Surface getSurface(vec3 normal) {
     if (uUseCorridorTextures == 0)
         return fallback;
 
-    // 시작방 출구(Z=3)부터 첫 연구실 입구(Z=9)까지.
-    const float halfWidth = 1.4; // 복도 중심선 폭 3m에서 벽 두께의 절반을 뺀다.
     const float tolerance = 0.001;
-    const float wallRepeatMeters = 3.0;
+    const vec2 wallRepeatMeters = vec2(3.0);
     const vec2 floorRepeatMeters = vec2(2.0);
     vec3 p = vWorldPos;
     vec3 dx = dFdx(p);
     vec3 dy = dFdy(p);
-    if (p.z < 3.0 || p.z > 9.0)
-        return fallback;
+    for (int i = 0; i < uResearchCorridors.length(); ++i) {
+        CorridorBounds corridor = uResearchCorridors[i];
+        if (any(lessThan(p, corridor.minCorner - tolerance)) || any(greaterThan(p, corridor.maxCorner + tolerance)))
+            continue;
 
-    bool westWall = abs(p.x + halfWidth) < tolerance && normal.x > 0.99;
-    bool eastWall = abs(p.x - halfWidth) < tolerance && normal.x < -0.99;
-    if ((westWall || eastWall) && p.y >= 0.0 && p.y <= 3.0) {
-        mat3 basis = mat3(vec3(0.0, 0.0, -normal.x), vec3(0.0, 1.0, 0.0), normal);
-        return sampleMaterial(uCorridorWallColor, uCorridorWallNormal, uCorridorWallSurface,
-            basis, vec2(wallRepeatMeters), dx, dy);
-    }
+        if (normal.y > 0.99 && abs(p.y - corridor.minCorner.y) < tolerance) {
+            mat3 basis = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), normal);
+            return sampleMaterial(uCorridorFloorColor, uCorridorFloorNormal, uCorridorFloorSurface,
+                basis, floorRepeatMeters, dx, dy);
+        }
 
-    if (abs(p.x) <= halfWidth && abs(p.y) < tolerance && normal.y > 0.99) {
-        mat3 basis = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), normal);
-        return sampleMaterial(uCorridorFloorColor, uCorridorFloorNormal, uCorridorFloorSurface,
-            basis, floorRepeatMeters, dx, dy);
+        vec2 innerMin = corridor.minCorner.xz + uCorridorWallInset;
+        vec2 innerMax = corridor.maxCorner.xz - uCorridorWallInset;
+        bool sideWall = (normal.x > 0.99 && abs(p.x - innerMin.x) < tolerance)
+            || (normal.x < -0.99 && abs(p.x - innerMax.x) < tolerance);
+        bool endWall = (normal.z > 0.99 && abs(p.z - innerMin.y) < tolerance)
+            || (normal.z < -0.99 && abs(p.z - innerMax.y) < tolerance);
+        // 벽 두께 안에 있는 출입구의 세로 단면도 복도 경계까지 같은 재질을 쓴다.
+        bool jamb = (abs(normal.z) > 0.99 && (p.x < innerMin.x - tolerance || p.x > innerMax.x + tolerance))
+            || (abs(normal.x) > 0.99 && (p.z < innerMin.y - tolerance || p.z > innerMax.y + tolerance));
+        if (sideWall || endWall || jamb) {
+            vec3 up = vec3(0.0, 1.0, 0.0);
+            mat3 basis = mat3(cross(up, normal), up, normal);
+            return sampleMaterial(uCorridorWallColor, uCorridorWallNormal, uCorridorWallSurface,
+                basis, wallRepeatMeters, dx, dy);
+        }
     }
 
     return fallback;

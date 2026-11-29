@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <string>
 
 namespace ag
 {
@@ -213,7 +214,19 @@ namespace ag
         boxes.insert(boxes.end(), level.Fixtures().begin(), level.Fixtures().end());
         boxes.insert(boxes.end(), level.Surfaces().begin(), level.Surfaces().end());
 
-        return UploadBoxSurface(m_levelMesh, boxes);
+        if (!UploadBoxSurface(m_levelMesh, boxes))
+            return false;
+
+        m_sceneShader.Use();
+        m_sceneShader.SetFloat("uCorridorWallInset", Level::WallThickness * 0.5f);
+        const auto corridors = Level::ResearchCorridorBounds();
+        for (std::size_t i = 0; i < corridors.size(); ++i)
+        {
+            const std::string uniform = "uResearchCorridors[" + std::to_string(i) + "]";
+            m_sceneShader.SetVec3((uniform + ".minCorner").c_str(), corridors[i].min);
+            m_sceneShader.SetVec3((uniform + ".maxCorner").c_str(), corridors[i].max);
+        }
+        return true;
     }
 
     void Renderer::DrawLevel(bool useCorridorTextures)

@@ -41,6 +41,15 @@ namespace ag
     class Level
     {
     public:
+        struct CorridorBounds
+        {
+            glm::vec3 min;
+            glm::vec3 max;
+        };
+
+        static constexpr float WallThickness = 0.2f;
+        static std::array<CorridorBounds, 2> ResearchCorridorBounds();
+
         void Initialize();
         bool IntersectsWall(const glm::vec3& center, const glm::vec3& halfSize) const;
         bool BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const;

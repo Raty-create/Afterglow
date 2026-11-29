@@ -8,7 +8,7 @@ namespace ag
 {
     namespace
     {
-        constexpr float WallThickness = 0.2f;
+        constexpr float ResearchWallHeight = 3.0f;
         constexpr float LobbyFloorY = -4.2f; // 기존 연구동 높이 Y=0은 2층이다.
         constexpr float FrontDoorX = 4.5f;
         constexpr float FrontDoorZ = -25.0f;
@@ -16,6 +16,8 @@ namespace ag
         constexpr float FrontDoorHeight = 3.15f;
         const glm::vec3 FloorColor{ 0.24f, 0.28f, 0.30f };
         const glm::vec3 CeilingColor{ 0.68f, 0.70f, 0.69f };
+        const RoomDesc MainHall{ { 0.0f, 24.0f }, { 3.0f, 42.0f }, ResearchWallHeight, { 0.42f, 0.49f, 0.51f } };
+        const RoomDesc ServiceHall{ { 12.75f, 24.0f }, { 2.5f, 42.0f }, ResearchWallHeight, { 0.33f, 0.38f, 0.40f } };
         const RoomDesc LobbyLink{ { 5.5f, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } };
         const RoomDesc MainHallLink{ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, LobbyLink.wallColor };
 
@@ -23,7 +25,7 @@ namespace ag
         {
             constexpr float mountHeight = 1.25f;
             constexpr float mountDepth = 0.12f;
-            constexpr float faceOffset = WallThickness * 0.5f + mountDepth;
+            constexpr float faceOffset = Level::WallThickness * 0.5f + mountDepth;
             return { x, room.floorY + mountHeight, room.center.y + room.size.y * 0.5f - faceOffset };
         }
 
@@ -31,6 +33,17 @@ namespace ag
         {
             return std::isfinite(value) && value > 0.0f;
         }
+    }
+
+    std::array<Level::CorridorBounds, 2> Level::ResearchCorridorBounds()
+    {
+        const auto bounds = [](const RoomDesc& room) -> CorridorBounds
+        {
+            const glm::vec2 min = room.center - room.size * 0.5f;
+            const glm::vec2 max = room.center + room.size * 0.5f;
+            return { { min.x, room.floorY, min.y }, { max.x, room.floorY + room.height, max.y } };
+        };
+        return { bounds(MainHall), bounds(ServiceHall) };
     }
 
     void Level::Initialize()
@@ -44,13 +57,13 @@ namespace ag
 
         // 연구실과 장비실 양쪽에 문을 두어 주 복도와 서비스 복도를 연결한다.
         // 서쪽 기록실과 준비실은 주 복도에서 들어가는 지원 공간이다.
-        constexpr float wallHeight = 3.0f;
+        constexpr float wallHeight = ResearchWallHeight;
         constexpr float doorHeight = 2.3f;
         constexpr float labDoorWidth = 2.0f;
         constexpr float supportDoorWidth = 1.6f;
         const RoomDesc startRoom{ { 0.0f, 0.0f }, { 6.0f, 6.0f }, wallHeight };
-        const RoomDesc mainHall{ { 0.0f, 24.0f }, { 3.0f, 42.0f }, wallHeight, { 0.42f, 0.49f, 0.51f } };
-        const RoomDesc serviceHall{ { 12.75f, 24.0f }, { 2.5f, 42.0f }, wallHeight, { 0.33f, 0.38f, 0.40f } };
+        const auto& mainHall = MainHall;
+        const auto& serviceHall = ServiceHall;
         const RoomDesc lab{ { 6.5f, 9.0f }, { 10.0f, 8.0f }, wallHeight, { 0.57f, 0.63f, 0.60f } };
         const RoomDesc records{ { -5.0f, 11.5f }, { 7.0f, 7.0f }, wallHeight, { 0.51f, 0.47f, 0.40f } };
         const RoomDesc prep{ { -5.0f, 21.0f }, { 7.0f, 6.0f }, wallHeight, { 0.43f, 0.51f, 0.54f } };
@@ -176,9 +189,7 @@ namespace ag
         const glm::vec3 researchAccent{ 0.30f, 0.56f, 0.56f };
         const glm::vec3 serviceAccent{ 0.64f, 0.49f, 0.25f };
         const glm::vec3 supportAccent{ 0.41f, 0.48f, 0.61f };
-        // 복도 바닥 안내선과 각 출입구 위의 구역 표식.
-        m_surfaces.push_back({ { 1.05f, 0.003f, 24.0f }, { 0.09f, 0.006f, 40.0f }, researchAccent });
-        m_surfaces.push_back({ { 12.05f, 0.003f, 24.0f }, { 0.09f, 0.006f, 40.0f }, serviceAccent });
+        // 각 출입구 위의 구역 표식.
         const auto markDoor = [&](float x, float z, const glm::vec3& color)
         {
             m_surfaces.push_back({ { x, 2.54f, z }, { 0.04f, 0.18f, 1.45f }, color });
