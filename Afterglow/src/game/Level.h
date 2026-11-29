@@ -18,7 +18,7 @@ namespace ag
     struct RoomDesc
     {
         glm::vec2 center;   // XZ 평면에서의 중심
-        glm::vec2 size;     // 벽 안쪽 기준 X축 너비, Z축 길이
+        glm::vec2 size;     // 벽 중심선 기준 X축 너비, Z축 길이
         float height;
         glm::vec3 wallColor{ 0.55f, 0.62f, 0.65f };
         float floorY = 0.0f;

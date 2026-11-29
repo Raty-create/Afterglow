@@ -3,6 +3,8 @@
 #include "render/Shader.h"
 #include "render/Mesh.h"
 
+#include <array>
+
 namespace ag
 {
     class BatteryPickup;
@@ -31,7 +33,7 @@ namespace ag
         void BeginScene(const Camera& camera, const glm::vec3& lightDirection,
                         const glm::vec3& lightColor, float lightRange, float lightIntensity);
         void BeginScene(const Camera& camera);
-        void DrawLevel();
+        void DrawLevel(bool useCorridorTextures);
         void DrawExitDoor(const Level& level);
         void DrawBatteryPickup(const BatteryPickup& battery);
         void DrawLever(const Lever& lever);
@@ -53,6 +55,7 @@ namespace ag
         Mesh   m_leverHousingMesh;
         Mesh   m_leverHandleMesh;
         Mesh   m_heldLanternMesh;
+        std::array<GLuint, 6> m_corridorTextures{};
         int    m_width  = 0;
         int    m_height = 0;
         bool   m_sceneUnlit = false;

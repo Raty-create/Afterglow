@@ -4,6 +4,7 @@
 #include "render/BoxSurface.h"
 #include "render/Camera.h"
 #include "render/Mesh.h"
+#include "render/PngImage.h"
 #include "game/Level.h"
 #include "game/Lantern.h"
 #include "game/Lever.h"
@@ -11,12 +12,31 @@
 #include "game/Monster.h"
 #include "game/Player.h"
 
+#include <algorithm>
+#include <iostream>
+
 namespace ag
 {
     namespace
     {
         const glm::vec3 JacketColor{ 0.48f, 0.54f, 0.50f };
         const glm::vec3 SkinColor{ 0.57f, 0.38f, 0.28f };
+
+        struct CorridorTextureDesc
+        {
+            const wchar_t* path;
+            const char* uniform;
+            bool anisotropic = false;
+        };
+
+        constexpr CorridorTextureDesc CorridorTextures[] = {
+            { L"assets/textures/ceramic-lab-wall-seamless-color.png", "uCorridorWallColor" },
+            { L"assets/textures/ceramic-lab-wall-seamless-normal.png", "uCorridorWallNormal" },
+            { L"assets/textures/ceramic-lab-wall-seamless-surface.png", "uCorridorWallSurface" },
+            { L"assets/textures/epoxy-concrete-white-color.png", "uCorridorFloorColor", true },
+            { L"assets/textures/epoxy-concrete-white-normal.png", "uCorridorFloorNormal", true },
+            { L"assets/textures/epoxy-concrete-white-surface.png", "uCorridorFloorSurface", true },
+        };
 
         // 부품이 겹치는 손잡이와 양극 표시도 레벨 구조물과 같은 방식으로 합친다.
         const Wall BatteryParts[] = {
@@ -57,6 +77,37 @@ namespace ag
             mesh.Upload(vertices, indices);
             return mesh.IsValid();
         }
+
+        GLuint LoadRepeatingTexture(const wchar_t* path, float anisotropy)
+        {
+            GLint maxTextureSize = 0;
+            glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+            const auto image = DecodePng(path, maxTextureSize);
+            if (image.pixels.empty())
+            {
+                std::wcerr << L"Cannot load corridor texture: " << path << L'\n';
+                return 0;
+            }
+
+            GLuint texture = 0;
+            glGenTextures(1, &texture);
+            if (!texture)
+                return 0;
+
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            if (anisotropy > 1.0f)
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, anisotropy);
+
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, image.width, image.height, 0,
+                GL_RGBA, GL_UNSIGNED_BYTE, image.pixels.data());
+            glGenerateMipmap(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            return texture;
+        }
     }
 
     bool Renderer::Initialize(int width, int height)
@@ -64,8 +115,27 @@ namespace ag
         SetViewport(width, height);
         glDepthFunc(GL_LESS);
         glClearDepth(1.0);
-        return m_sceneShader.LoadFromFiles("shaders/scene.vert", "shaders/scene.frag")
-            && m_cube.CreateCube(1.0f, 1.0f, 1.0f)
+        if (!m_sceneShader.LoadFromFiles("shaders/scene.vert", "shaders/scene.frag"))
+            return false;
+
+        float maxAnisotropy = 1.0f;
+        if (GLEW_VERSION_4_6 || GLEW_ARB_texture_filter_anisotropic || GLEW_EXT_texture_filter_anisotropic)
+            glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &maxAnisotropy);
+        const float floorAnisotropy = std::min(8.0f, maxAnisotropy);
+
+        static_assert(std::tuple_size_v<decltype(m_corridorTextures)> == std::size(CorridorTextures));
+        m_sceneShader.Use();
+        for (std::size_t i = 0; i < m_corridorTextures.size(); ++i)
+        {
+            const auto& texture = CorridorTextures[i];
+            m_corridorTextures[i] = LoadRepeatingTexture(texture.path, texture.anisotropic ? floorAnisotropy : 1.0f);
+            if (!m_corridorTextures[i])
+                return false;
+
+            m_sceneShader.SetInt(texture.uniform, static_cast<int>(i + 1));
+        }
+
+        return m_cube.CreateCube(1.0f, 1.0f, 1.0f)
             && UploadBoxSurface(m_batteryMesh, BatteryParts)
             && UploadBoxSurface(m_heldLanternMesh, HeldLanternParts)
             && UploadBoxSurface(m_leverHousingMesh, LeverHousingParts)
@@ -74,6 +144,8 @@ namespace ag
 
     void Renderer::Shutdown()
     {
+        glDeleteTextures(static_cast<GLsizei>(m_corridorTextures.size()), m_corridorTextures.data());
+        m_corridorTextures.fill(0);
         m_levelMesh.Destroy();
         m_batteryMesh.Destroy();
         m_leverHousingMesh.Destroy();
@@ -107,7 +179,7 @@ namespace ag
         m_sceneShader.SetVec3("uLightPos", camera.Position());
         m_sceneShader.SetVec3("uLightDir", lightDirection);
         m_sceneShader.SetVec3("uLightColor", lightColor);
-        m_sceneShader.SetVec3("uEyeDir", -camera.Forward());
+        m_sceneShader.SetVec3("uEyePos", camera.Position());
         m_sceneShader.SetFloat("uLightRange", lightRange);
         m_sceneShader.SetFloat("uLightIntensity", lightIntensity);
         m_sceneShader.SetFloat("uBeamOuterCos", Lantern::BeamOuterCos);
@@ -144,9 +216,22 @@ namespace ag
         return UploadBoxSurface(m_levelMesh, boxes);
     }
 
-    void Renderer::DrawLevel()
+    void Renderer::DrawLevel(bool useCorridorTextures)
     {
+        if (useCorridorTextures)
+        {
+            for (std::size_t i = 0; i < m_corridorTextures.size(); ++i)
+            {
+                glActiveTexture(GL_TEXTURE1 + static_cast<GLenum>(i));
+                glBindTexture(GL_TEXTURE_2D, m_corridorTextures[i]);
+            }
+            glActiveTexture(GL_TEXTURE0);
+            m_sceneShader.SetInt("uUseCorridorTextures", 1);
+        }
+
         DrawMesh(m_levelMesh, glm::mat4(1.0f), glm::vec3(1.0f));
+        if (useCorridorTextures)
+            m_sceneShader.SetInt("uUseCorridorTextures", 0);
     }
 
     void Renderer::DrawExitDoor(const Level& level)

@@ -1,12 +1,11 @@
 #include "ui/ScreenOverlay.h"
 
 #include "game/Note.h"
+#include "render/PngImage.h"
 
 #define NOMINMAX
 #undef APIENTRY
 #include <Windows.h>
-#include <wincodec.h>
-#include <wrl/client.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -19,9 +18,6 @@
 #include <limits>
 #include <string>
 #include <vector>
-
-#pragma comment(lib, "ole32.lib")
-#pragma comment(lib, "windowscodecs.lib")
 
 namespace ag
 {
@@ -180,49 +176,13 @@ namespace ag
 
     ScreenOverlay::OverlayTexture ScreenOverlay::LoadPng(const wchar_t* path)
     {
-        const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (FAILED(initialized) && initialized != RPC_E_CHANGED_MODE)
+        GLint maxTextureSize = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+        const auto image = DecodePng(path, maxTextureSize);
+        if (image.pixels.empty())
             return {};
 
-        const auto load = [&]() -> OverlayTexture
-        {
-            using Microsoft::WRL::ComPtr;
-            ComPtr<IWICImagingFactory> factory;
-            ComPtr<IWICBitmapDecoder> decoder;
-            ComPtr<IWICBitmapFrameDecode> frame;
-            ComPtr<IWICFormatConverter> converter;
-            if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                    IID_PPV_ARGS(factory.GetAddressOf())))
-                || FAILED(factory->CreateDecoderFromFilename(path, nullptr, GENERIC_READ,
-                    WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf()))
-                || FAILED(decoder->GetFrame(0, frame.GetAddressOf()))
-                || FAILED(factory->CreateFormatConverter(converter.GetAddressOf()))
-                || FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
-                    WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)))
-                return {};
-
-            UINT width = 0, height = 0;
-            GLint maxTextureSize = 0;
-            glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
-            if (FAILED(converter->GetSize(&width, &height)) || width == 0 || height == 0 || maxTextureSize <= 0
-                || width > static_cast<UINT>(maxTextureSize) || height > static_cast<UINT>(maxTextureSize))
-                return {};
-
-            const std::uint64_t byteCount = std::uint64_t{ width } * height * 4;
-            if (byteCount > std::numeric_limits<UINT>::max())
-                return {};
-
-            std::vector<unsigned char> pixels(static_cast<std::size_t>(byteCount));
-            if (FAILED(converter->CopyPixels(nullptr, width * 4, static_cast<UINT>(pixels.size()), pixels.data())))
-                return {};
-
-            return UploadTexture(width, height, GL_RGBA8, GL_RGBA, pixels.data());
-        };
-
-        const auto texture = load();
-        if (SUCCEEDED(initialized))
-            CoUninitialize();
-        return texture;
+        return UploadTexture(image.width, image.height, GL_RGBA8, GL_RGBA, image.pixels.data());
     }
 
     ScreenOverlay::OverlayTexture ScreenOverlay::CreateTextMask(const wchar_t* text, const wchar_t* fontFace,

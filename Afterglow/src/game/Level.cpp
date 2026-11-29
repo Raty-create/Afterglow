@@ -16,11 +16,14 @@ namespace ag
         constexpr float FrontDoorHeight = 3.15f;
         const glm::vec3 FloorColor{ 0.24f, 0.28f, 0.30f };
         const glm::vec3 CeilingColor{ 0.68f, 0.70f, 0.69f };
+        const RoomDesc LobbyLink{ { 5.5f, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } };
+        const RoomDesc MainHallLink{ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, LobbyLink.wallColor };
 
         glm::vec3 LeverOnNorthWall(const RoomDesc& room, float x)
         {
             constexpr float mountHeight = 1.25f;
-            constexpr float faceOffset = 0.12f;
+            constexpr float mountDepth = 0.12f;
+            constexpr float faceOffset = WallThickness * 0.5f + mountDepth;
             return { x, room.floorY + mountHeight, room.center.y + room.size.y * 0.5f - faceOffset };
         }
 
@@ -60,10 +63,10 @@ namespace ag
         const RoomDesc instrumentation{ { 18.0f, 29.5f }, { 8.0f, 13.0f }, wallHeight, { 0.50f, 0.57f, 0.55f } };
         constexpr float eastConnectorOffset = 1.5f;
 
-        AddRoom(startRoom, { { WallSide::North, 0.0f, labDoorWidth, doorHeight } });
+        AddRoom(startRoom, { { WallSide::North, 0.0f, mainHall.size.x, mainHall.height } });
         AddCorridor(mainHall, {
-            { WallSide::South, 0.0f, labDoorWidth, doorHeight },
-            { WallSide::East, 4.0f - mainHall.center.y, 1.4f, doorHeight },
+            { WallSide::South, 0.0f, mainHall.size.x, mainHall.height },
+            { WallSide::East, MainHallLink.center.y - mainHall.center.y, MainHallLink.size.y, MainHallLink.height },
             { WallSide::East, lab.center.y - mainHall.center.y, labDoorWidth, doorHeight },
             { WallSide::East, equipment.center.y - mainHall.center.y, labDoorWidth, doorHeight },
             { WallSide::East, optics.center.y - mainHall.center.y, labDoorWidth, doorHeight },
@@ -180,14 +183,18 @@ namespace ag
         {
             m_surfaces.push_back({ { x, 2.54f, z }, { 0.04f, 0.18f, 1.45f }, color });
         };
+        constexpr float markerInset = WallThickness * 0.5f + 0.022f;
+        const float mainEastMarkerX = mainHall.center.x + mainHall.size.x * 0.5f - markerInset;
+        const float mainWestMarkerX = mainHall.center.x - mainHall.size.x * 0.5f + markerInset;
+        const float serviceEastMarkerX = serviceHall.center.x + serviceHall.size.x * 0.5f - markerInset;
         for (float z : { lab.center.y, optics.center.y })
-            markDoor(1.478f, z, researchAccent);
+            markDoor(mainEastMarkerX, z, researchAccent);
         for (float z : { equipment.center.y, utilities.center.y })
-            markDoor(1.478f, z, serviceAccent);
+            markDoor(mainEastMarkerX, z, serviceAccent);
         for (float z : { records.center.y, prep.center.y, computing.center.y, workshop.center.y })
-            markDoor(-1.478f, z, supportAccent);
-        markDoor(13.978f, stores.center.y, serviceAccent);
-        markDoor(13.978f, instrumentation.center.y, researchAccent);
+            markDoor(mainWestMarkerX, z, supportAccent);
+        markDoor(serviceEastMarkerX, stores.center.y, serviceAccent);
+        markDoor(serviceEastMarkerX, instrumentation.center.y, researchAccent);
 
         m_batteryPositions = {{
             { 0.0f, 0.15f, 0.0f },
@@ -231,7 +238,6 @@ namespace ag
         constexpr float lobbyNorth = -3.0f;
         constexpr float lobbyCenterZ = (FrontDoorZ + lobbyNorth) * 0.5f;
         constexpr float lobbyHeight = 8.75f;
-        constexpr float linkX = 5.5f;
         constexpr float diningKitchenDoorX = 19.75f;
         const glm::vec3 stone{ 0.42f, 0.44f, 0.43f };
         const glm::vec3 rail{ 0.37f, 0.40f, 0.39f };
@@ -241,7 +247,7 @@ namespace ag
         AddRoom({ { FrontDoorX, lobbyCenterZ }, { lobbyEast - lobbyWest, lobbyNorth - FrontDoorZ },
                   lobbyHeight, { 0.62f, 0.61f, 0.55f }, LobbyFloorY }, {
             { WallSide::South, 0.0f, FrontDoorWidth, FrontDoorHeight },
-            { WallSide::North, linkX - FrontDoorX, 2.4f, doorHeight, balconyHeight },
+            { WallSide::North, LobbyLink.center.x - FrontDoorX, LobbyLink.size.x, LobbyLink.height, balconyHeight },
             { WallSide::West, 2.0f, 2.4f, doorHeight, balconyHeight },
             { WallSide::East, 3.0f, 2.0f, doorHeight, balconyHeight }
         });
@@ -257,14 +263,14 @@ namespace ag
             { WallSide::South, diningKitchenDoorX - 19.0f, 2.0f, doorHeight },
             { WallSide::West, 0.75f, 1.8f, doorHeight }
         });
-        // 시작 방 옆을 지나 기존 주 복도와 이어지는 ㄱ자 연결로.
-        AddCorridor({ { linkX, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
-            { WallSide::South, 0.0f, 2.4f, doorHeight },
-            { WallSide::North, 0.0f, 2.0f, doorHeight }
+        // 맞닿는 부분 전체를 열어 ㄱ자 연결로가 단차 없이 이어지게 한다.
+        AddCorridor(LobbyLink, {
+            { WallSide::South, 0.0f, LobbyLink.size.x, LobbyLink.height },
+            { WallSide::North, 0.0f, LobbyLink.size.x, LobbyLink.height }
         });
-        AddCorridor({ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
-            { WallSide::West, 0.0f, 1.4f, doorHeight },
-            { WallSide::South, 1.0f, 2.0f, doorHeight }
+        AddCorridor(MainHallLink, {
+            { WallSide::West, 0.0f, MainHallLink.size.y, MainHallLink.height },
+            { WallSide::South, LobbyLink.center.x - MainHallLink.center.x, LobbyLink.size.x, LobbyLink.height }
         });
 
         constexpr float westEdge = -4.6f;
@@ -433,7 +439,8 @@ namespace ag
             const float length = alongX ? room.size.x : room.size.y;
             const float depth = alongX ? room.size.y : room.size.x;
             const float sign = side == WallSide::North || side == WallSide::East ? 1.0f : -1.0f;
-            const float fixed = sign * (depth * 0.5f + halfThickness);
+            // 인접한 두 방이 같은 경계에 벽을 만들 때 중심면을 공유한다.
+            const float fixed = sign * depth * 0.5f;
             const auto AddSegment = [&](float start, float end, float bottom, float top)
             {
                 if (end <= start || top <= bottom)
@@ -449,21 +456,30 @@ namespace ag
                 m_walls.push_back({ center, size, room.wallColor });
             };
 
-            // E/W 벽을 양끝으로 연장하여 방 모서리의 틈을 닫는다.
-            const float cornerExtension = alongX ? 0.0f : WallThickness;
-            float cursor = -length * 0.5f - cornerExtension;
+            // E/W 벽 끝을 N/S 벽의 바깥 면에 맞춰 모서리를 닫는다.
+            const float cornerExtension = alongX ? 0.0f : halfThickness;
+            const float halfLength = length * 0.5f;
+            float cursor = -halfLength - cornerExtension;
             for (const DoorwayDesc& door : openings)
             {
                 if (door.side != side)
                     continue;
-                const float left = door.offset - door.width * 0.5f;
-                const float right = door.offset + door.width * 0.5f;
+                float left = door.offset - door.width * 0.5f;
+                float right = door.offset + door.width * 0.5f;
+                // 천장까지 열린 접합부는 끝의 모서리 보강 벽도 함께 제거한다.
+                if (door.bottom == 0.0f && door.height == room.height)
+                {
+                    if (left == -halfLength)
+                        left -= cornerExtension;
+                    if (right == halfLength)
+                        right += cornerExtension;
+                }
                 AddSegment(cursor, left, 0.0f, room.height);
                 AddSegment(left, right, 0.0f, door.bottom);
                 AddSegment(left, right, door.bottom + door.height, room.height);
                 cursor = right;
             }
-            AddSegment(cursor, length * 0.5f + cornerExtension, 0.0f, room.height);
+            AddSegment(cursor, halfLength + cornerExtension, 0.0f, room.height);
         }
     }
 

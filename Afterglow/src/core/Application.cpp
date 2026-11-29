@@ -315,7 +315,7 @@ namespace ag
         else
 #endif
             m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
-        m_renderer->DrawLevel();
+        m_renderer->DrawLevel(true);
         m_renderer->DrawExitDoor(m_game->Level());
         for (const auto& battery : m_game->Batteries())
             m_renderer->DrawBatteryPickup(battery);
@@ -357,7 +357,7 @@ namespace ag
         glClearColor(0.015f, 0.021f, 0.019f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_renderer->BeginScene(camera, camera.Forward(), { 0.63f, 0.76f, 0.72f }, 38.0f, 0.78f);
-        m_renderer->DrawLevel();
+        m_renderer->DrawLevel(false);
         m_renderer->DrawExitDoor(level);
         m_renderer->EndScene();
 
