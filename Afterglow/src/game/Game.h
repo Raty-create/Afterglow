@@ -66,5 +66,9 @@ namespace ag
         std::size_t m_puzzleVariantIndex = 0;
         bool m_escaped        = false;
         bool m_caught         = false;
+
+#if defined(_DEBUG)
+        bool m_debugIgnoreLantern = false;
+#endif
     };
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/Lantern.h"
+
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -8,7 +10,6 @@
 namespace ag
 {
     class Level;
-    class Lantern;
 
     enum class BtResult { Success, Failure, Running };
 
@@ -22,7 +23,7 @@ namespace ag
 
         void Reset(const glm::vec3& spawn);
         void PrepareNavigation(const Level& level);
-        bool Update(float dt, const Level& level, const Lantern& lantern,
+        bool Update(float dt, const Level& level, const Lantern::LightSettings& light,
             const glm::vec3& playerFeet, const glm::vec3& lanternPosition, const glm::vec3& lanternDirection);
         
         const glm::vec3& Position() const { return m_position; }
@@ -36,7 +37,7 @@ namespace ag
             std::array<int, 4> neighbors{ -1, -1, -1, -1 };
         };
 
-        bool DetectsLantern(const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+        bool DetectsLantern(const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
             const glm::vec3& lanternPosition, const glm::vec3& lanternDirection) const;
         BtResult MoveTo(const glm::vec3& target, float speed, float dt, const Level& level);
         bool CanWalkSegment(const Level& level, const glm::vec3& from, const glm::vec3& to, float sampleSpacing = 0.1f);

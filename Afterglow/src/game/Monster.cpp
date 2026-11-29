@@ -1,6 +1,5 @@
 #include "game/Monster.h"
 
-#include "game/Lantern.h"
 #include "game/Level.h"
 
 #include <algorithm>
@@ -133,10 +132,9 @@ namespace ag
         }
     }
 
-    bool Monster::DetectsLantern(const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+    bool Monster::DetectsLantern(const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
         const glm::vec3& lanternPosition, const glm::vec3& lanternDirection) const
     {
-        const auto light = lantern.Light();
         if (light.intensity <= 0.0f)
             return false;
 
@@ -161,11 +159,11 @@ namespace ag
         return visible && !level.BlocksInteraction(lanternPosition, surface);
     }
 
-    bool Monster::Update(float dt, const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+    bool Monster::Update(float dt, const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
         const glm::vec3& lanternPosition, const glm::vec3& lanternDirection)
     {
         m_routeRetrySeconds = std::max(0.0f, m_routeRetrySeconds - dt);
-        const bool detectsLight = DetectsLantern(level, lantern, playerFeet, lanternPosition, lanternDirection);
+        const bool detectsLight = DetectsLantern(level, light, playerFeet, lanternPosition, lanternDirection);
 
         const glm::vec3 contactHeight{ 0.0f,0.9f,0.0f };
         const bool canCatch = glm::length(playerFeet - m_position) <= 0.55f
