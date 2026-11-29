@@ -16,6 +16,9 @@ namespace ag
         constexpr float FrontDoorHeight = 3.15f;
         const glm::vec3 FloorColor{ 0.24f, 0.28f, 0.30f };
         const glm::vec3 CeilingColor{ 0.68f, 0.70f, 0.69f };
+        const glm::vec3 BaseboardColor{ 0.13f, 0.14f, 0.15f };
+        constexpr float BaseboardHeight = 0.10f;
+        constexpr float BaseboardDepth = 0.02f;
         const RoomDesc MainHall{ { 0.0f, 24.0f }, { 3.0f, 42.0f }, ResearchWallHeight, { 0.42f, 0.49f, 0.51f } };
         const RoomDesc ServiceHall{ { 12.75f, 24.0f }, { 2.5f, 42.0f }, ResearchWallHeight, { 0.33f, 0.38f, 0.40f } };
         const RoomDesc LobbyLink{ { 5.5f, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } };
@@ -88,7 +91,7 @@ namespace ag
             { WallSide::West, prep.center.y - mainHall.center.y, supportDoorWidth, doorHeight },
             { WallSide::West, computing.center.y - mainHall.center.y, supportDoorWidth, doorHeight },
             { WallSide::West, workshop.center.y - mainHall.center.y, supportDoorWidth, doorHeight }
-        });
+        }, true);
         AddCorridor(serviceHall, {
             { WallSide::West, lab.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::West, equipment.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
@@ -97,7 +100,7 @@ namespace ag
             { WallSide::East, stores.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::East, instrumentation.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::East, 8.5f - serviceHall.center.y, 1.8f, doorHeight }
-        });
+        }, true);
         AddRoom(lab, { { WallSide::West, 0.0f, labDoorWidth, doorHeight },
                        { WallSide::East, 0.0f, labDoorWidth, doorHeight } });
         AddRoom(equipment, { { WallSide::West, 0.0f, labDoorWidth, doorHeight },
@@ -385,9 +388,9 @@ namespace ag
         m_fixtures.push_back({ { 19.0f, 0.52f, 5.1f }, { 2.4f, 1.04f, 0.95f }, rail });
     }
 
-    void Level::AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)
+    void Level::AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors, bool addBaseboards)
     {
-        AddRoom(room, doors);
+        AddRoom(room, doors, addBaseboards);
         m_corridors.push_back(room);
     }
 
@@ -403,7 +406,7 @@ namespace ag
         return nullptr;
     }
 
-    void Level::AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)
+    void Level::AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors, bool addBaseboards)
     {
         if (!IsPositive(room.size.x) || !IsPositive(room.size.y) || !IsPositive(room.height)
             || !std::isfinite(room.floorY)
@@ -448,6 +451,7 @@ namespace ag
         {
             const bool alongX = side == WallSide::North || side == WallSide::South;
             const float length = alongX ? room.size.x : room.size.y;
+            const float halfLength = length * 0.5f;
             const float depth = alongX ? room.size.y : room.size.x;
             const float sign = side == WallSide::North || side == WallSide::East ? 1.0f : -1.0f;
             // 인접한 두 방이 같은 경계에 벽을 만들 때 중심면을 공유한다.
@@ -465,11 +469,32 @@ namespace ag
                     ? glm::vec3(end - start, top - bottom, WallThickness)
                     : glm::vec3(WallThickness, top - bottom, end - start);
                 m_walls.push_back({ center, size, room.wallColor });
+
+                if (!addBaseboards || bottom != 0.0f)
+                    return;
+
+                // 걸레받이는 복도 경계와 출입구에서 끊는다.
+                const float trimStart = std::max(start, -halfLength);
+                const float trimEnd = std::min(end, halfLength);
+                if (trimEnd <= trimStart)
+                    return;
+
+                const float trimLength = trimEnd - trimStart;
+                const float trimMiddle = (trimStart + trimEnd) * 0.5f;
+                const float trimHeight = std::min(top, BaseboardHeight);
+                const float trimY = room.floorY + trimHeight * 0.5f;
+                const float trimFixed = fixed - sign * (halfThickness + BaseboardDepth * 0.5f);
+                const glm::vec3 trimCenter = alongX
+                    ? glm::vec3(room.center.x + trimMiddle, trimY, room.center.y + trimFixed)
+                    : glm::vec3(room.center.x + trimFixed, trimY, room.center.y + trimMiddle);
+                const glm::vec3 trimSize = alongX
+                    ? glm::vec3(trimLength, trimHeight, BaseboardDepth)
+                    : glm::vec3(BaseboardDepth, trimHeight, trimLength);
+                m_surfaces.push_back({ trimCenter, trimSize, BaseboardColor });
             };
 
             // E/W 벽 끝을 N/S 벽의 바깥 면에 맞춰 모서리를 닫는다.
             const float cornerExtension = alongX ? 0.0f : halfThickness;
-            const float halfLength = length * 0.5f;
             float cursor = -halfLength - cornerExtension;
             for (const DoorwayDesc& door : openings)
             {

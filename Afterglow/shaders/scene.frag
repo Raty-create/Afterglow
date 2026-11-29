@@ -86,10 +86,9 @@ Surface getSurface(vec3 normal) {
             || (normal.x < -0.99 && abs(p.x - innerMax.x) < tolerance);
         bool endWall = (normal.z > 0.99 && abs(p.z - innerMin.y) < tolerance)
             || (normal.z < -0.99 && abs(p.z - innerMax.y) < tolerance);
-        // 벽 두께 안에 있는 출입구의 세로 단면도 복도 경계까지 같은 재질을 쓴다.
-        bool jamb = (abs(normal.z) > 0.99 && (p.x < innerMin.x - tolerance || p.x > innerMax.x + tolerance))
-            || (abs(normal.x) > 0.99 && (p.z < innerMin.y - tolerance || p.z > innerMax.y + tolerance));
-        if (sideWall || endWall || jamb) {
+        // 복도 옆 벽에 뚫린 출입구의 세로 단면은 복도 경계까지 마감한다.
+        bool sideJamb = abs(normal.z) > 0.99 && (p.x < innerMin.x - tolerance || p.x > innerMax.x + tolerance);
+        if (sideWall || endWall || sideJamb) {
             vec3 up = vec3(0.0, 1.0, 0.0);
             mat3 basis = mat3(cross(up, normal), up, normal);
             return sampleMaterial(uCorridorWallColor, uCorridorWallNormal, uCorridorWallSurface,

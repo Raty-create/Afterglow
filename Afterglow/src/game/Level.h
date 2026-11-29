@@ -91,8 +91,8 @@ namespace ag
 
         ExitDoor m_exitDoor;
 
-        void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {});
-        void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors);
+        void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {}, bool addBaseboards = false);
+        void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors, bool addBaseboards = false);
         void AddLobbyWing();
         void AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color);
     };
