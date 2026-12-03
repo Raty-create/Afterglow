@@ -47,9 +47,6 @@ namespace ag
         const int stepCount = std::max(1, static_cast<int>(std::ceil(glm::length(displacement) / maxStepDistance)));
         const glm::vec3 step = displacement / static_cast<float>(stepCount);
 
-        const glm::vec3 bodyHalfSize(0.25f, 0.9f, 0.25f);
-        const glm::vec3 eyeToBodyCenter(0.0f, bodyHalfSize.y - config::PlayerEyeHeight, 0.0f);
-
         glm::vec3 position = m_camera.Position();
         const auto tryMove = [&](glm::vec3 candidate)
         {
@@ -58,7 +55,7 @@ namespace ag
             if (!level.TryGetFloor({ candidate.x, candidate.z }, currentFloorY, nextFloorY))
                 return;
             candidate.y = nextFloorY + config::PlayerEyeHeight;
-            if (!level.IntersectsWall(candidate + eyeToBodyCenter, bodyHalfSize))
+            if (!level.IntersectsWall(candidate + EyeToBodyCenter, BodyHalfSize))
                 position = candidate;
         };
         for (int i = 0; i < stepCount; ++i)

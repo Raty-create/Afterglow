@@ -18,7 +18,7 @@ namespace ag
         bool CreateSphere(float radius = 0.5f, int segments = 16);
         void Destroy();
 
-        void Draw() const;
+        void Draw(GLenum primitive = GL_TRIANGLES) const;
 
         unsigned int VertexCount() const { return m_vertexCount; }
         bool IsValid() const { return m_vao != 0; }

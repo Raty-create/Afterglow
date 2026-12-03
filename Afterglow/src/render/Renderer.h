@@ -9,6 +9,7 @@ namespace ag
 {
     class BatteryPickup;
     class Camera;
+    class Game;
     class Lantern;
     class Lever;
     class Mesh;
@@ -41,7 +42,10 @@ namespace ag
         void DrawNote(const Note& note, bool useLevelTextures);
         void DrawMonster(const Monster& monster);
         void DrawPlayerBody(const Player& player, const Lantern& lantern);
-        void DrawHeldLantern(const Lantern& lantern);
+        void DrawHeldLantern(const Lantern& lantern, bool showHitboxes = false);
+#if defined(_DEBUG)
+        void DrawDebugHitboxes(const Game& game);
+#endif
 
         void DrawMesh(const Mesh& mesh, const glm::mat4& model, const glm::vec3& color);
 
@@ -61,6 +65,12 @@ namespace ag
         Mesh   m_leverHandleMesh;
         Mesh   m_noteMesh;
         Mesh   m_heldLanternMesh;
+#if defined(_DEBUG)
+        void PrepareDebugHitboxes(const Level& level);
+        void DrawDebugBox(const glm::mat4& transform, const glm::vec3& color);
+        Mesh m_debugLevelHitboxes;
+        Mesh m_debugUnitHitbox;
+#endif
         std::array<GLuint, 6> m_levelTextures{};
         GLuint m_roomDecalBuffer = 0;
         int    m_width  = 0;

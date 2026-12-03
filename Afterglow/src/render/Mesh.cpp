@@ -191,13 +191,13 @@ namespace ag
         }
     }
 
-    void Mesh::Draw() const
+    void Mesh::Draw(GLenum primitive) const
     {
         if (!IsValid() || m_indexCount == 0)
             return;
 
         glBindVertexArray(m_vao);
-        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
+        glDrawElements(primitive, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
         glBindVertexArray(0);
     }
 }

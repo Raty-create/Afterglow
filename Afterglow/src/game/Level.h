@@ -177,6 +177,9 @@ namespace ag
         const std::vector<Wall>& Surfaces() const { return m_surfaces; }
         const std::vector<Wall>& Fixtures() const { return m_fixtures; }
         const auto& WallSeams() const { return m_wallSeams; }
+#if defined(_DEBUG)
+        const std::vector<Wall>& CollisionOnlyBoxes() const { return m_collisionOnly; }
+#endif
         const auto& CeilingLights() const { return m_ceilingLights; }
         const glm::vec3& SpawnPosition() const { return m_spawnPosition; }
         const auto& BatteryPositions() const { return m_batteryPositions; }

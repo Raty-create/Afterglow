@@ -135,6 +135,8 @@ namespace ag
                 m_debugUnlit = !m_debugUnlit;
             if (m_input.WasKeyPressed(GLFW_KEY_T))
                 m_debugDisableTextures = !m_debugDisableTextures;
+            if (m_input.WasKeyPressed(GLFW_KEY_H))
+                m_debugShowHitboxes = !m_debugShowHitboxes;
 #endif
             m_game->Update(deltaSeconds, m_input);
             if (m_game->IsEscaped())
@@ -331,7 +333,13 @@ namespace ag
             m_renderer->DrawNote(note, useLevelTextures);
         m_renderer->DrawMonster(m_game->Monster());
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
+#if defined(_DEBUG)
+        if (m_debugShowHitboxes)
+            m_renderer->DrawDebugHitboxes(*m_game);
+        m_renderer->DrawHeldLantern(m_game->Lantern(), m_debugShowHitboxes);
+#else
         m_renderer->DrawHeldLantern(m_game->Lantern());
+#endif
         m_renderer->EndScene();
         if (m_screen == ScreenState::Playing)
         {
