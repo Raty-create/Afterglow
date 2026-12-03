@@ -1,0 +1,14 @@
+# Afterglow monster materials
+newmtl CharcoalBody
+Ka 0.070 0.066 0.064
+Kd 0.092 0.084 0.080
+Ks 0.025 0.023 0.022
+Ns 24.0
+illum 2
+
+newmtl CharcoalJoint
+Ka 0.080 0.076 0.074
+Kd 0.118 0.111 0.104
+Ks 0.040 0.038 0.036
+Ns 32.0
+illum 2
