@@ -27,6 +27,7 @@ namespace ag
             const glm::vec3& playerFeet, const glm::vec3& lanternPosition, const glm::vec3& lanternDirection);
         
         const glm::vec3& Position() const { return m_position; }
+        glm::vec3 BodyCenter() const { return m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f); }
 
     private:
         enum class State { Patrolling, Alerted, Chasing, Searching };

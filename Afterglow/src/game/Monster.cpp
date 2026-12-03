@@ -139,7 +139,7 @@ namespace ag
             return false;
 
         // 정면에서는 현재 모델의 몸 표면에 닿은 빛을 장면 셰이더와 같은 기준으로 판정한다.
-        const glm::vec3 bodyCenter = m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f);
+        const glm::vec3 bodyCenter = BodyCenter();
         const glm::vec3 surface = glm::clamp(lanternPosition, bodyCenter - BodyHalfSize, bodyCenter + BodyHalfSize);
         const glm::vec3 toSurface = surface - lanternPosition;
         const float distance = glm::length(toSurface);

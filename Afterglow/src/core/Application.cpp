@@ -133,6 +133,8 @@ namespace ag
 #if defined(_DEBUG)
             if (m_input.WasKeyPressed(GLFW_KEY_L))
                 m_debugUnlit = !m_debugUnlit;
+            if (m_input.WasKeyPressed(GLFW_KEY_T))
+                m_debugDisableTextures = !m_debugDisableTextures;
 #endif
             m_game->Update(deltaSeconds, m_input);
             if (m_game->IsEscaped())
@@ -309,20 +311,24 @@ namespace ag
         glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         const auto& camera = m_game->Player().ViewCamera();
+        bool useLevelTextures = true;
 #if defined(_DEBUG)
+        useLevelTextures = !m_debugDisableTextures;
         if (m_debugUnlit)
             m_renderer->BeginScene(camera);
         else
 #endif
+        {
             m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
-        m_renderer->DrawLevel(true);
-        m_renderer->DrawExitDoor(m_game->Level());
+            m_renderer->SetFlickeringLightTime(m_time.ElapsedSeconds());
+        }
+        m_renderer->DrawLevel(useLevelTextures, &m_game->Level());
         for (const auto& battery : m_game->Batteries())
             m_renderer->DrawBatteryPickup(battery);
         for (const auto& lever : m_game->Levers())
-            m_renderer->DrawLever(lever);
+            m_renderer->DrawLever(lever, useLevelTextures);
         for (const auto& note : m_game->Notes())
-            m_renderer->DrawNote(note);
+            m_renderer->DrawNote(note, useLevelTextures);
         m_renderer->DrawMonster(m_game->Monster());
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
         m_renderer->DrawHeldLantern(m_game->Lantern());
@@ -332,7 +338,7 @@ namespace ag
             m_hud->RenderBattery(m_game->Lantern().Charge(), m_game->SpareBatteries(),
                 m_window->Width(), m_window->Height(), m_time.DeltaSeconds());
             if (const auto* note = m_game->ReadingNote())
-                m_overlay->RenderNote(note->text, m_window->Width(), m_window->Height());
+                m_overlay->RenderNote(note->text, m_window->Width(), m_window->Height(), useLevelTextures);
             if (m_caughtSeconds)
             {
                 const float progress = *m_caughtSeconds / GameOverTransitionSeconds;
@@ -357,8 +363,7 @@ namespace ag
         glClearColor(0.015f, 0.021f, 0.019f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_renderer->BeginScene(camera, camera.Forward(), { 0.63f, 0.76f, 0.72f }, 38.0f, 0.78f);
-        m_renderer->DrawLevel(false);
-        m_renderer->DrawExitDoor(level);
+        m_renderer->DrawLevel(false, &level);
         m_renderer->EndScene();
 
         m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),

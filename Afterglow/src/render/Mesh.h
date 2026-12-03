@@ -7,6 +7,8 @@ namespace ag
     class Mesh
     {
     public:
+        static constexpr int VertexFloatCount = 12; // 위치, 색상, 노멀, 표면 종류, 면 UV
+
         ~Mesh();
 
         void Upload(const std::vector<GLfloat>& verts, const std::vector<GLuint>& indices);

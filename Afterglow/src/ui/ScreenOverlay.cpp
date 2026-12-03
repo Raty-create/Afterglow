@@ -308,6 +308,12 @@ namespace ag
             std::cerr << "Cannot load Game Over image: assets/textures/game-over.png\n";
             return false;
         }
+        m_notePaper = LoadPng(L"assets/textures/lever-hint-note-color.png");
+        if (!m_notePaper.texture)
+        {
+            std::cerr << "Cannot load note paper image: assets/textures/lever-hint-note-color.png\n";
+            return false;
+        }
 
         constexpr auto fontPath = "assets/fonts/Pretendard-Medium.ttf";
         const HANDLE font = LoadPrivateFont(fontPath);
@@ -360,6 +366,7 @@ namespace ag
         };
         deleteTexture(m_title);
         deleteTexture(m_gameOver);
+        deleteTexture(m_notePaper);
         deleteTexture(m_sceneCapture);
         for (auto& item : m_menu)
             deleteTexture(item);
@@ -495,7 +502,7 @@ namespace ag
         EndDraw();
     }
 
-    void ScreenOverlay::RenderNote(std::wstring_view text, int width, int height)
+    void ScreenOverlay::RenderNote(std::wstring_view text, int width, int height, bool useLevelTextures)
     {
         if (width <= 0 || height <= 0 || text.empty())
             return;
@@ -520,8 +527,17 @@ namespace ag
         BeginDraw();
         m_shader.SetInt("uTextureMode", 0);
         DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f,0.0f,0.0f,0.72f });
-        DrawQuad(glm::vec2(0.0f), glm::vec2(NoteWidth, NoteHeight) * pixelToNdc * 0.5f,
-            glm::vec4(Note::PaperColor, 1.0f));
+        const glm::vec2 paperSize = glm::vec2(NoteWidth, NoteHeight) * pixelToNdc;
+        if (useLevelTextures)
+        {
+            m_shader.SetInt("uTextureMode", 2);
+            DrawTexture(m_notePaper, glm::vec2(0.0f), paperSize / glm::vec2(m_notePaper.width, m_notePaper.height),
+                glm::vec4(1.0f));
+        }
+        else
+        {
+            DrawQuad(glm::vec2(0.0f), paperSize * 0.5f, glm::vec4(Note::PaperColor, 1.0f));
+        }
 
         m_shader.SetInt("uTextureMode", 1);
         constexpr glm::vec4 ink{ 0.09f, 0.09f, 0.085f, 1.0f };

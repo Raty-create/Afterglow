@@ -14,7 +14,7 @@
 
 namespace ag
 {
-    PngImage DecodePng(const wchar_t* path, int maxDimension)
+    PngImage DecodePng(const wchar_t* path, int maxDimension, int resizeWidth, int resizeHeight)
     {
         if (maxDimension <= 0)
             return {};
@@ -29,24 +29,39 @@ namespace ag
             ComPtr<IWICImagingFactory> factory;
             ComPtr<IWICBitmapDecoder> decoder;
             ComPtr<IWICBitmapFrameDecode> frame;
-            ComPtr<IWICFormatConverter> converter;
             if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
                     IID_PPV_ARGS(factory.GetAddressOf())))
                 || FAILED(factory->CreateDecoderFromFilename(path, nullptr, GENERIC_READ,
                     WICDecodeMetadataCacheOnDemand, decoder.GetAddressOf()))
-                || FAILED(decoder->GetFrame(0, frame.GetAddressOf()))
-                || FAILED(factory->CreateFormatConverter(converter.GetAddressOf()))
-                || FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppRGBA,
-                    WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)))
+                || FAILED(decoder->GetFrame(0, frame.GetAddressOf())))
                 return {};
 
             UINT width = 0, height = 0;
-            if (FAILED(converter->GetSize(&width, &height)) || width == 0 || height == 0
+            if (FAILED(frame->GetSize(&width, &height)) || width == 0 || height == 0
                 || width > static_cast<UINT>(maxDimension) || height > static_cast<UINT>(maxDimension))
                 return {};
 
+            IWICBitmapSource* source = frame.Get();
+            ComPtr<IWICBitmapScaler> scaler;
+            if (resizeWidth > 0 && resizeHeight > 0)
+            {
+                width = static_cast<UINT>(resizeWidth);
+                height = static_cast<UINT>(resizeHeight);
+                if (resizeWidth > maxDimension || resizeHeight > maxDimension
+                    || FAILED(factory->CreateBitmapScaler(scaler.GetAddressOf()))
+                    || FAILED(scaler->Initialize(frame.Get(), width, height, WICBitmapInterpolationModeFant)))
+                    return {};
+                source = scaler.Get();
+            }
+
             const std::uint64_t byteCount = std::uint64_t{ width } * height * 4;
             if (byteCount > std::numeric_limits<UINT>::max())
+                return {};
+
+            ComPtr<IWICFormatConverter> converter;
+            if (FAILED(factory->CreateFormatConverter(converter.GetAddressOf()))
+                || FAILED(converter->Initialize(source, GUID_WICPixelFormat32bppRGBA,
+                    WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)))
                 return {};
 
             PngImage image{ static_cast<int>(width), static_cast<int>(height),

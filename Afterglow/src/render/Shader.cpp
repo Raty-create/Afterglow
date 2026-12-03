@@ -57,6 +57,16 @@ namespace ag
         glUseProgram(m_shaderProgram);
     }
 
+    bool Shader::BindUniformBlock(const char* name, GLuint binding) const
+    {
+        const GLuint index = glGetUniformBlockIndex(m_shaderProgram, name);
+        if (index == GL_INVALID_INDEX)
+            return false;
+
+        glUniformBlockBinding(m_shaderProgram, index, binding);
+        return true;
+    }
+
     void Shader::SetInt(const char* name, int value) const
     {
         const GLint location = glGetUniformLocation(m_shaderProgram, name);

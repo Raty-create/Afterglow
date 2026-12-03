@@ -33,11 +33,12 @@ namespace ag
         void BeginScene(const Camera& camera, const glm::vec3& lightDirection,
                         const glm::vec3& lightColor, float lightRange, float lightIntensity);
         void BeginScene(const Camera& camera);
-        void DrawLevel(bool useCorridorTextures);
+        void SetFlickeringLightTime(float elapsedSeconds) const;
+        void DrawLevel(bool useLevelTextures, const Level* level = nullptr);
         void DrawExitDoor(const Level& level);
         void DrawBatteryPickup(const BatteryPickup& battery);
-        void DrawLever(const Lever& lever);
-        void DrawNote(const Note& note);
+        void DrawLever(const Lever& lever, bool useLevelTextures);
+        void DrawNote(const Note& note, bool useLevelTextures);
         void DrawMonster(const Monster& monster);
         void DrawPlayerBody(const Player& player, const Lantern& lantern);
         void DrawHeldLantern(const Lantern& lantern);
@@ -48,14 +49,20 @@ namespace ag
         void EndScene();
 
     private:
+        void BindLevelTextures() const;
+        bool UploadRoomDecals(const Level& level);
+
         Shader m_sceneShader;
         Mesh   m_cube;
         Mesh   m_levelMesh;
+        Mesh   m_exitDoorMesh;
         Mesh   m_batteryMesh;
         Mesh   m_leverHousingMesh;
         Mesh   m_leverHandleMesh;
+        Mesh   m_noteMesh;
         Mesh   m_heldLanternMesh;
-        std::array<GLuint, 6> m_corridorTextures{};
+        std::array<GLuint, 6> m_levelTextures{};
+        GLuint m_roomDecalBuffer = 0;
         int    m_width  = 0;
         int    m_height = 0;
         bool   m_sceneUnlit = false;

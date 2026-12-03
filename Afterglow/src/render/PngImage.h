@@ -11,5 +11,5 @@ namespace ag
         std::vector<unsigned char> pixels;
     };
 
-    PngImage DecodePng(const wchar_t* path, int maxDimension);
+    PngImage DecodePng(const wchar_t* path, int maxDimension, int resizeWidth = 0, int resizeHeight = 0);
 }
