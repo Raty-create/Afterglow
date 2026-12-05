@@ -1,12 +1,139 @@
 #include "render/Shader.h"
 
+#include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <iterator>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace ag
 {
+    namespace
+    {
+        struct ShaderSource
+        {
+            std::string text;
+            std::vector<std::filesystem::path> files;
+        };
+
+        std::string_view Trim(std::string_view text)
+        {
+            constexpr std::string_view whitespace = " \t\r";
+            const auto first = text.find_first_not_of(whitespace);
+            if (first == std::string_view::npos)
+                return {};
+            return text.substr(first, text.find_last_not_of(whitespace) - first + 1);
+        }
+
+        void UpdateBlockComment(std::string_view line, bool& blockComment)
+        {
+            while (!line.empty())
+            {
+                const auto delimiter = line.find(blockComment ? "*/" : "/");
+                if (delimiter == std::string_view::npos)
+                    return;
+                line.remove_prefix(delimiter);
+                if (line.starts_with("//"))
+                    return;
+
+                if (blockComment || line.starts_with("/*"))
+                {
+                    blockComment = !blockComment;
+                    line.remove_prefix(2);
+                }
+                else
+                {
+                    line.remove_prefix(1);
+                }
+            }
+        }
+
+        bool AppendSource(const std::filesystem::path& filename, ShaderSource& source,
+            std::vector<std::filesystem::path>& activeFiles)
+        {
+            std::error_code error;
+            const auto path = std::filesystem::weakly_canonical(filename, error);
+            if (error)
+            {
+                std::cerr << "Cannot resolve shader file " << filename << ": " << error.message() << '\n';
+                return false;
+            }
+            if (std::find(activeFiles.begin(), activeFiles.end(), path) != activeFiles.end())
+            {
+                std::cerr << "Circular shader include: " << path << '\n';
+                return false;
+            }
+
+            std::ifstream file(path, std::ios::binary);
+            if (!file)
+            {
+                std::cerr << "Cannot open shader file " << path;
+                if (!activeFiles.empty())
+                    std::cerr << " included from " << activeFiles.back();
+                std::cerr << '\n';
+                return false;
+            }
+
+            const std::size_t fileIndex = source.files.size();
+            source.files.push_back(path);
+            activeFiles.push_back(path);
+            // 진입 파일의 #version 앞에는 지시문을 추가하지 않는다.
+            if (fileIndex != 0)
+                source.text += "#line 1 " + std::to_string(fileIndex) + '\n';
+
+            std::string line;
+            std::size_t lineNumber = 0;
+            bool blockComment = false;
+            constexpr std::string_view include = "#include";
+            while (std::getline(file, line))
+            {
+                ++lineNumber;
+                const std::string_view text = Trim(line);
+                if (blockComment || !text.starts_with(include))
+                {
+                    UpdateBlockComment(line, blockComment);
+                    source.text += line + '\n';
+                    continue;
+                }
+
+                const auto argument = Trim(text.substr(include.size()));
+                const auto endQuote = argument.find('"', 1);
+                if (!argument.starts_with('"') || endQuote == std::string_view::npos || endQuote == 1)
+                {
+                    std::cerr << path << ':' << lineNumber << ": expected #include \"file.glsl\"\n";
+                    return false;
+                }
+                const auto suffix = Trim(argument.substr(endQuote + 1));
+                if (!suffix.empty() && !suffix.starts_with("//"))
+                {
+                    std::cerr << path << ':' << lineNumber << ": unexpected text after shader include\n";
+                    return false;
+                }
+                if (!AppendSource(path.parent_path() / argument.substr(1, endQuote - 1), source, activeFiles))
+                    return false;
+
+                source.text += "#line " + std::to_string(lineNumber + 1) + ' ' + std::to_string(fileIndex) + '\n';
+            }
+
+            activeFiles.pop_back();
+            if (lineNumber == 0 || file.bad())
+            {
+                std::cerr << "Shader file is empty or unreadable: " << path << '\n';
+                return false;
+            }
+            return true;
+        }
+
+        void PrintSourceFiles(const char* stage, const ShaderSource& source)
+        {
+            std::cerr << stage << " shader source files:\n";
+            for (std::size_t index = 0; index < source.files.size(); ++index)
+                std::cerr << "  " << index << ": " << source.files[index] << '\n';
+        }
+    }
+
     Shader::~Shader()
     {
         Destroy();
@@ -14,36 +141,18 @@ namespace ag
 
     bool Shader::LoadFromFiles(const char* vertexPath, const char* fragmentPath)
     {
-        const auto ReadSource = [](const char* path, std::string& source)
-            {
-                std::ifstream file(path, std::ios::binary);
-                if (!file)
-                {
-                    std::cerr << "Cannot open Shader File : " << path << '\n';
-                    return false;
-                }
-
-                source.assign(std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{});
-
-                if (source.empty())
-                {
-                    std::cerr << "Shader File is Empty : " << path << '\n';
-                    return false;
-                }
-
-                return true;
-
-            };
-
-        std::string vertexSrc;
-        std::string fragmentSrc;
-
-        if (!ReadSource(vertexPath, vertexSrc) || !ReadSource(fragmentPath, fragmentSrc))
-        {
+        ShaderSource vertex;
+        ShaderSource fragment;
+        std::vector<std::filesystem::path> activeFiles;
+        if (!AppendSource(vertexPath, vertex, activeFiles) || !AppendSource(fragmentPath, fragment, activeFiles))
             return false;
-        }
 
-        return Build(vertexSrc.c_str(), fragmentSrc.c_str());
+        if (Build(vertex.text.c_str(), fragment.text.c_str()))
+            return true;
+
+        PrintSourceFiles("Vertex", vertex);
+        PrintSourceFiles("Fragment", fragment);
+        return false;
     }
 
     void Shader::Destroy()
@@ -168,7 +277,7 @@ namespace ag
 
         GLchar log[2048]{};
         glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-        std::cerr << stage << "Failed to Compile Shader\n" << log << '\n';
+        std::cerr << "Failed to compile " << stage << " shader\n" << log << '\n';
 
         glDeleteShader(shader);
         return 0;

@@ -22,6 +22,9 @@
     <Filter Include="shaders">
       <UniqueIdentifier>{9EEA30E2-7C17-4B34-B50A-7400270C1399}</UniqueIdentifier>
     </Filter>
+    <Filter Include="shaders\scene">
+      <UniqueIdentifier>{B42F151E-86EA-4481-BC33-E594F4647734}</UniqueIdentifier>
+    </Filter>
     <Filter Include="assets">
       <UniqueIdentifier>{DE037BCB-55C4-40A0-BCFB-3260C64A78F5}</UniqueIdentifier>
     </Filter>
@@ -126,13 +129,28 @@
     <ClInclude Include="src\render\Mesh.h">
       <Filter>src\render</Filter>
     </ClInclude>
+    <ClCompile Include="src\render\ObjModel.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClInclude Include="src\render\ObjModel.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
     <ClCompile Include="src\render\Renderer.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\RendererDebug.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\RendererMaterials.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
     <ClCompile Include="src\render\PngImage.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
     <ClInclude Include="src\render\Renderer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\RendererGeometry.h">
       <Filter>src\render</Filter>
     </ClInclude>
     <ClInclude Include="src\render\PngImage.h">
@@ -159,6 +177,24 @@
     <None Include="shaders\scene.frag">
       <Filter>shaders</Filter>
     </None>
+    <None Include="shaders\scene\inputs.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
+    <None Include="shaders\scene\material_sampling.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
+    <None Include="shaders\scene\decals.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
+    <None Include="shaders\scene\weathering.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
+    <None Include="shaders\scene\surface_selection.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
+    <None Include="shaders\scene\lighting.glsl">
+      <Filter>shaders\scene</Filter>
+    </None>
     <None Include="shaders\scene.vert">
       <Filter>shaders</Filter>
     </None>
@@ -171,6 +207,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\models\.gitkeep" />
+    <None Include="assets\models\monster.obj" />
+    <None Include="assets\models\monster.mtl" />
     <None Include="assets\textures\.gitkeep" />
     <None Include="assets\audio\.gitkeep" />
     <None Include="assets\notes\.gitkeep" />

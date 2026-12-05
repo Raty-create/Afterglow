@@ -162,7 +162,10 @@
     <ClCompile Include="src\platform\Window.cpp" />
     <ClCompile Include="src\render\Camera.cpp" />
     <ClCompile Include="src\render\Mesh.cpp" />
+    <ClCompile Include="src\render\ObjModel.cpp" />
     <ClCompile Include="src\render\Renderer.cpp" />
+    <ClCompile Include="src\render\RendererDebug.cpp" />
+    <ClCompile Include="src\render\RendererMaterials.cpp" />
     <ClCompile Include="src\render\PngImage.cpp" />
     <ClCompile Include="src\render\Shader.cpp" />
     <ClCompile Include="src\ui\HUD.cpp" />
@@ -188,7 +191,9 @@
     <ClInclude Include="src\render\BoxSurface.h" />
     <ClInclude Include="src\render\Camera.h" />
     <ClInclude Include="src\render\Mesh.h" />
+    <ClInclude Include="src\render\ObjModel.h" />
     <ClInclude Include="src\render\Renderer.h" />
+    <ClInclude Include="src\render\RendererGeometry.h" />
     <ClInclude Include="src\render\PngImage.h" />
     <ClInclude Include="src\render\Shader.h" />
     <ClInclude Include="src\ui\HUD.h" />
@@ -198,9 +203,17 @@
   <ItemGroup>
     <None Include="shaders\scene.vert" />
     <None Include="shaders\scene.frag" />
+    <None Include="shaders\scene\inputs.glsl" />
+    <None Include="shaders\scene\material_sampling.glsl" />
+    <None Include="shaders\scene\decals.glsl" />
+    <None Include="shaders\scene\weathering.glsl" />
+    <None Include="shaders\scene\surface_selection.glsl" />
+    <None Include="shaders\scene\lighting.glsl" />
     <None Include="shaders\ui.vert" />
     <None Include="shaders\ui.frag" />
     <None Include="assets\models\.gitkeep" />
+    <None Include="assets\models\monster.obj" />
+    <None Include="assets\models\monster.mtl" />
     <None Include="assets\textures\.gitkeep" />
     <None Include="assets\audio\.gitkeep" />
     <None Include="assets\notes\.gitkeep" />

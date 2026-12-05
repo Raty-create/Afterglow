@@ -44,6 +44,9 @@ namespace ag
     void Monster::Reset(const glm::vec3& spawn)
     {
         m_position = spawn;
+        m_pose = {};
+        m_targetYaw = 0.0f;
+        m_gaitPhase = 0.0f;
         m_state = State::Patrolling;
         m_alertSecondsRemaining = 0.0f;
         m_lastSeen.reset();
@@ -85,6 +88,8 @@ namespace ag
     bool Monster::Update(float dt, const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
         const glm::vec3& lanternPosition, const glm::vec3& lanternDirection)
     {
+        const glm::vec3 previousPosition = m_position;
+        const float frameSeconds = dt;
         m_routeRetrySeconds = std::max(0.0f, m_routeRetrySeconds - dt);
         const bool detectsLight = DetectsLantern(level, light, playerFeet, lanternPosition, lanternDirection);
 
@@ -185,6 +190,79 @@ namespace ag
             }
         });
 
+        UpdatePose(frameSeconds, previousPosition);
         return caught;
+    }
+
+    void Monster::UpdatePose(float dt, const glm::vec3& previousPosition)
+    {
+        if (dt <= 0.0f)
+            return;
+
+        const glm::vec3 offset = m_position - previousPosition;
+        const glm::vec2 movement{ offset.x, offset.z };
+        const float distance = glm::length(movement);
+        const bool moving = distance > 0.00001f;
+        if (moving)
+            m_targetYaw = std::atan2(movement.x, movement.y);
+        else if (m_lastSeen && (m_state == State::Alerted || m_state == State::Chasing))
+        {
+            const glm::vec3 toTarget = *m_lastSeen - m_position;
+            if (glm::length(glm::vec2(toTarget.x, toTarget.z)) > 0.00001f)
+                m_targetYaw = std::atan2(toTarget.x, toTarget.z);
+        }
+
+        float yaw = m_targetYaw;
+        float cycleDistance = 1.10f;
+        float gaitSpeed = 1.4f;
+        float armSwing = 0.25f;
+        float legSwing = 0.25f;
+        float upperBodyPitch = 0.0f;
+        float armPitch = 0.0f;
+        float turnSpeed = glm::radians(420.0f);
+        switch (m_state)
+        {
+        case State::Patrolling:
+            break;
+        case State::Alerted:
+            upperBodyPitch = glm::radians(-5.0f);
+            armPitch = glm::radians(-4.0f);
+            break;
+        case State::Searching:
+            cycleDistance = 1.20f;
+            gaitSpeed = 1.8f;
+            armSwing = 0.29f;
+            legSwing = 0.28f;
+            upperBodyPitch = glm::radians(-2.0f);
+            if (m_searchArrived && !moving)
+                yaw += glm::radians(30.0f) * std::sin(3.0f * m_searchSeconds);
+            break;
+        case State::Chasing:
+            cycleDistance = 1.55f;
+            gaitSpeed = 3.2f;
+            armSwing = 0.43f;
+            legSwing = 0.39f;
+            upperBodyPitch = glm::radians(8.0f);
+            armPitch = glm::radians(-12.0f);
+            turnSpeed = glm::radians(660.0f);
+            break;
+        }
+
+        constexpr float fullTurn = glm::two_pi<float>();
+        const float yawChange = std::remainder(yaw - m_pose.yaw, fullTurn);
+        const float maxTurn = turnSpeed * dt;
+        m_pose.yaw = std::remainder(m_pose.yaw + std::clamp(yawChange, -maxTurn, maxTurn), fullTurn);
+
+        if (moving)
+        {
+            const float nextPhase = m_gaitPhase + fullTurn * distance / cycleDistance;
+            m_gaitPhase = std::fmod(nextPhase, fullTurn);
+        }
+        const float gait = moving ? std::sin(m_gaitPhase) * std::min(distance / (dt * gaitSpeed), 1.0f) : 0.0f;
+        const float blend = 1.0f - std::exp(-18.0f * dt);
+        m_pose.armSwing = glm::mix(m_pose.armSwing, armSwing * gait, blend);
+        m_pose.legSwing = glm::mix(m_pose.legSwing, legSwing * gait, blend);
+        m_pose.upperBodyPitch = glm::mix(m_pose.upperBodyPitch, upperBodyPitch, blend);
+        m_pose.armPitch = glm::mix(m_pose.armPitch, armPitch, blend);
     }
 }

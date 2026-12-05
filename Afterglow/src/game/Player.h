@@ -12,17 +12,37 @@ namespace ag
     class Player
     {
     public:
-        static constexpr glm::vec3 BodyHalfSize{ 0.25f, 0.90f, 0.25f };
+        // 스폰과 프레임 갱신
         void Reset(const glm::vec3& spawnPosition);
         void Update(float deltaSeconds, const Input& input, const Level& level);
+
+        // 마우스 시점 조작과 게임 판정에 쓰는 기본 카메라
         void SetMouseSensitivity(float sensitivity) { m_mouseSensitivity = sensitivity; }
         const Camera& ViewCamera() const { return m_camera; }
+
+        // 충돌 상자의 반크기와 월드 좌표
+        static constexpr glm::vec3 BodyHalfSize{ 0.25f, 0.90f, 0.25f };
         glm::vec3 FeetPosition() const;
         glm::vec3 BodyCenter() const { return m_camera.Position() + EyeToBodyCenter; }
 
+        // 렌더링에 쓰는 팔다리 스윙과 흔들림이 적용된 카메라
+        float WalkSwing() const { return m_walkSwing; }
+        Camera RenderCamera() const;
+
     private:
+        // 이동 거리에 따라 걷기 애니메이션과 카메라 흔들림을 갱신한다.
+        void UpdateWalkSwing(float distance, float deltaSeconds);
+
+        // 시점에서 충돌 상자 중심까지의 오프셋
         static constexpr glm::vec3 EyeToBodyCenter{ 0.0f, BodyHalfSize.y - config::PlayerEyeHeight, 0.0f };
+
+        // 기본 시점과 마우스 입력 설정
         Camera m_camera;
         float m_mouseSensitivity = config::MouseSensitivity;
+
+        // 걷기 주기, 팔다리 스윙, 카메라의 좌우·상하 흔들림
+        float m_walkPhase = 0.0f;
+        float m_walkSwing = 0.0f;
+        glm::vec2 m_walkBob{ 0.0f };
     };
 }

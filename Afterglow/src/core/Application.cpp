@@ -312,33 +312,35 @@ namespace ag
 
         glClearColor(0.08f, 0.10f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        const auto& camera = m_game->Player().ViewCamera();
+        const auto& viewCamera = m_game->Player().ViewCamera();
+        const auto& renderCamera = m_game->Player().RenderCamera();
+
         bool useLevelTextures = true;
 #if defined(_DEBUG)
         useLevelTextures = !m_debugDisableTextures;
         if (m_debugUnlit)
-            m_renderer->BeginScene(camera);
+            m_renderer->BeginScene(renderCamera);
         else
 #endif
         {
-            m_renderer->BeginScene(camera, m_game->Lantern(), camera.Forward());
+            m_renderer->BeginScene(renderCamera, m_game->Lantern(), viewCamera.Forward(), viewCamera.Position());
             m_renderer->SetFlickeringLightTime(m_time.ElapsedSeconds());
         }
         m_renderer->DrawLevel(useLevelTextures, &m_game->Level());
         for (const auto& battery : m_game->Batteries())
-            m_renderer->DrawBatteryPickup(battery);
+            m_renderer->DrawBatteryPickup(battery, useLevelTextures);
         for (const auto& lever : m_game->Levers())
             m_renderer->DrawLever(lever, useLevelTextures);
         for (const auto& note : m_game->Notes())
             m_renderer->DrawNote(note, useLevelTextures);
-        m_renderer->DrawMonster(m_game->Monster());
+        m_renderer->DrawMonster(m_game->Monster(), useLevelTextures);
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
 #if defined(_DEBUG)
         if (m_debugShowHitboxes)
             m_renderer->DrawDebugHitboxes(*m_game);
-        m_renderer->DrawHeldLantern(m_game->Lantern(), m_debugShowHitboxes);
+        m_renderer->DrawHeldLantern(m_game->Player(), m_game->Lantern(), m_debugShowHitboxes);
 #else
-        m_renderer->DrawHeldLantern(m_game->Lantern());
+        m_renderer->DrawHeldLantern(m_game->Player(), m_game->Lantern());
 #endif
         m_renderer->EndScene();
         if (m_screen == ScreenState::Playing)
@@ -371,7 +373,7 @@ namespace ag
         glClearColor(0.015f, 0.021f, 0.019f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_renderer->BeginScene(camera, camera.Forward(), { 0.63f, 0.76f, 0.72f }, 38.0f, 0.78f);
-        m_renderer->DrawLevel(false, &level);
+        m_renderer->DrawLevel(true, &level);
         m_renderer->EndScene();
 
         m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),

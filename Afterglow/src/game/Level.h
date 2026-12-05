@@ -115,12 +115,15 @@ namespace ag
         CeilingFixtureHousing,
         CeilingFixtureDiffuser,
 
-        // 레버와 힌트 메모
+        // 레버·힌트 메모·배터리
         LeverHousing,
         LeverFaceplate,
         LeverShaft,
         LeverGrip,
         HintNotePaper,
+        BatteryBody,
+        BatteryCap,
+        BatteryTerminal,
 
         // 재질 범위의 끝을 나타내는 값
         FurnitureMaterialEnd

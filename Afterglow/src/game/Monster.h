@@ -21,6 +21,15 @@ namespace ag
         static constexpr glm::vec3 BodyHalfSize{ 0.28f, 0.90f, 0.28f };
         static constexpr float VisibleLightThreshold = 0.0225f;
 
+        struct RenderPose
+        {
+            float yaw = 0.0f;
+            float upperBodyPitch = 0.0f;
+            float armPitch = 0.0f;
+            float armSwing = 0.0f;
+            float legSwing = 0.0f;
+        };
+
         // 스폰, 이동 그래프 생성, 프레임 갱신
         void Reset(const glm::vec3& spawn);
         void PrepareNavigation(const Level& level);
@@ -30,6 +39,7 @@ namespace ag
         // 월드 좌표와 애니메이션 상태 조회
         const glm::vec3& Position() const { return m_position; }
         glm::vec3 BodyCenter() const { return m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f); }
+        const RenderPose& Pose() const { return m_pose; }
 
     private:
         enum class State { Patrolling, Alerted, Chasing, Searching };
@@ -44,6 +54,7 @@ namespace ag
         // 랜턴 감지 판정과 현재 행동에 따른 자세 갱신
         bool DetectsLantern(const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
             const glm::vec3& lanternPosition, const glm::vec3& lanternDirection) const;
+        void UpdatePose(float dt, const glm::vec3& previousPosition);
 
         // 추적 이동, 경로 탐색, 순찰 목적지 갱신
         void ChasePlayer(const glm::vec3& playerFeet, float dt, const Level& level);
@@ -57,6 +68,9 @@ namespace ag
 
         // 위치, 회전 목표, 현재 걷기 자세
         glm::vec3 m_position{ 0.0f };
+        RenderPose m_pose;
+        float m_targetYaw = 0.0f;
+        float m_gaitPhase = 0.0f;
 
         // 행동 상태와 마지막 감지 위치의 수색 진행
         State m_state = State::Patrolling;
