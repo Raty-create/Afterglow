@@ -20,7 +20,7 @@ namespace ag
         m_elapsed     = 0.0f;
     }
 
-    void Time::Tick()
+    void Time::Tick(bool advanceElapsed)
     {
         const double now = NowSeconds();
         const double raw = now - m_lastCounter;
@@ -29,6 +29,7 @@ namespace ag
         m_delta = raw > 0.25 ? 0.25f : static_cast<float>(raw);
 
         m_lastCounter = now;
-        m_elapsed += m_delta;
+        if (advanceElapsed)
+            m_elapsed += m_delta;
     }
 }

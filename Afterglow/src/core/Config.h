@@ -16,6 +16,9 @@ namespace ag::config
     inline constexpr float PlayerEyeHeight = 1.6f;      // m
     inline constexpr float PlayerCrouchEyeHeight = 1.1f; // m
 
+    // 배경음과 효과음에 공통으로 쓰는 음량 단계
+    inline constexpr std::array VolumePercent{ 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+
     // 맵에 배치되는 상호작용 오브젝트 수
     inline constexpr int LeverCount = 3;
     inline constexpr int BatteryPickupCount = 8;  // 맵에 배치되는 배터리 수

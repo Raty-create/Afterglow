@@ -102,6 +102,12 @@
     <ClInclude Include="src\game\Player.h">
       <Filter>src\game</Filter>
     </ClInclude>
+    <ClCompile Include="src\platform\Audio.cpp">
+      <Filter>src\platform</Filter>
+    </ClCompile>
+    <ClInclude Include="src\platform\Audio.h">
+      <Filter>src\platform</Filter>
+    </ClInclude>
     <ClCompile Include="src\platform\Input.cpp">
       <Filter>src\platform</Filter>
     </ClCompile>
@@ -168,6 +174,9 @@
     <ClInclude Include="src\ui\HUD.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClCompile Include="src\ui\OverlayText.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="src\ui\ScreenOverlay.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>

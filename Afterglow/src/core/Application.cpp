@@ -8,6 +8,8 @@
 #include "ui/HUD.h"
 #include "ui/ScreenOverlay.h"
 
+#include <span>
+
 namespace ag
 {
     namespace
@@ -17,11 +19,14 @@ namespace ag
         constexpr float GameOverTransitionSeconds = 3.2f;
         constexpr float GameOverImageFadeSeconds = 1.2f;
         constexpr float GameOverMenuFadeSeconds = 0.7f;
+        constexpr float EscapeLeadInSeconds = 0.90f;
+        constexpr float EscapeAudioSeconds = 6.20f;
         constexpr float EscapeLogoHoldSeconds = 3.0f;
     }
 
     Application::Application()
-        : m_sensitivityIndex(config::MouseSensitivityPercent.size() / 2)
+        : m_settingIndices{ config::MouseSensitivityPercent.size() / 2,
+            config::VolumePercent.size() - 1, config::VolumePercent.size() - 1 }
     {
     }
     Application::~Application() = default;
@@ -44,6 +49,7 @@ namespace ag
             || !m_hud->Initialize() || !m_overlay->Initialize())
             return false;
 
+        m_audio.Initialize();
         m_time.Reset();
         m_screen = ScreenState::Title;
         m_running = true;
@@ -61,7 +67,7 @@ namespace ag
             if (!m_window->PumpMessages())
                 break;
 
-            m_time.Tick();
+            m_time.Tick(m_screen != ScreenState::Paused);
             Update(m_time.DeltaSeconds());
             if (!m_running)
                 break;
@@ -100,6 +106,12 @@ namespace ag
             return;
         }
 
+        if (m_screen == ScreenState::Paused)
+        {
+            UpdatePauseMenu();
+            return;
+        }
+
         if (m_screen == ScreenState::Escaped)
         {
             m_escapeLogoHoldSeconds += deltaSeconds;
@@ -108,15 +120,16 @@ namespace ag
             return;
         }
 
-        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE)
-            && !(m_screen == ScreenState::Playing && m_game->ReadingNote()))
-        {
-            m_running = false;
-            return;
-        }
-
         if (m_screen == ScreenState::Playing)
         {
+            if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE) && !m_game->ReadingNote() && !m_escapeLeadInSeconds)
+            {
+                m_screen = ScreenState::Paused;
+                m_showPauseSettings = false;
+                m_window->ReleaseCursor();
+                return;
+            }
+
             if (m_caughtSeconds)
             {
                 *m_caughtSeconds += deltaSeconds;
@@ -139,14 +152,36 @@ namespace ag
                 m_debugShowHitboxes = !m_debugShowHitboxes;
 #endif
             m_game->Update(deltaSeconds, m_input);
+
             if (m_game->IsEscaped())
-                BeginFadeOut(ScreenState::Escaped);
+            {
+                if (!m_escapeLeadInSeconds.has_value())
+                {
+                    m_escapeLeadInSeconds = 0.0f;
+                    m_audio.PlayEscape();
+                    return;
+                }
+
+                *m_escapeLeadInSeconds += deltaSeconds;
+                if (*m_escapeLeadInSeconds >= EscapeLeadInSeconds)
+                {
+                    BeginFadeOut(ScreenState::Escaped);
+                    m_transitionSeconds = *m_escapeLeadInSeconds - EscapeLeadInSeconds;
+                    m_escapeLeadInSeconds.reset();
+                }
+            }
             else if (m_game->IsCaught())
+            {
+                m_audio.Stop();
                 m_caughtSeconds = 0.0f;
+            }
         }
         else if (m_screen == ScreenState::GameOver)
         {
-            UpdateGameOver(deltaSeconds);
+            if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
+                m_running = false;
+            else
+                UpdateGameOver(deltaSeconds);
         }
     }
 
@@ -178,7 +213,11 @@ namespace ag
         m_transitionSeconds += deltaSeconds;
         if (m_screenTransition == ScreenTransition::FadeOut)
         {
-            if (m_transitionSeconds < ScreenFadeOutSeconds)
+            // 탈출 페이드가 끝나도 효과음이 잦아들 때까지 검은 화면을 유지한다.
+            const float duration = m_transitionTarget == ScreenState::Escaped
+                ? EscapeAudioSeconds - EscapeLeadInSeconds
+                : ScreenFadeOutSeconds;
+            if (m_transitionSeconds < duration)
                 return;
 
             // 화면이 완전히 어두워진 시점에 목적 화면으로 전환한다.
@@ -200,19 +239,67 @@ namespace ag
 
     void Application::SwitchScreenWithFadeIn(ScreenState target)
     {
+        m_showEscapeAfterglow = target == ScreenState::Title && m_screen == ScreenState::Escaped;
+
         if (target == ScreenState::Playing || target == ScreenState::Title)
+        {
             m_game->Reset();
+            m_caughtSeconds.reset();
+            m_escapeLeadInSeconds.reset();
+        }
 
         if (target == ScreenState::Playing)
+        {
             m_window->CaptureCursor();
+
+            m_audio.PlayAmbience();
+        }
         else if (target == ScreenState::Escaped)
             m_escapeLogoHoldSeconds = 0.0f;
-        else if (target == ScreenState::Title && m_screen == ScreenState::Escaped)
+        else if (target == ScreenState::Title)
+        {
             m_window->ReleaseCursor();
+            m_audio.Stop();
+        }
 
         m_screen = target;
         m_screenTransition = ScreenTransition::FadeIn;
         m_transitionSeconds = 0.0f;
+    }
+
+    void Application::UpdatePauseMenu()
+    {
+        if (m_showPauseSettings)
+        {
+            UpdateSettings();
+            return;
+        }
+
+        auto item = PauseMenuItem::Count;
+        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
+            item = PauseMenuItem::Resume;
+        else if (const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT))
+            item = ScreenOverlay::PauseItemAt(*click, m_window->Width(), m_window->Height());
+
+        switch (item)
+        {
+        case PauseMenuItem::Resume:
+            m_screen = ScreenState::Playing;
+            m_window->CaptureCursor();
+            break;
+        case PauseMenuItem::Settings:
+            m_showPauseSettings = true;
+            break;
+        case PauseMenuItem::Title:
+            BeginFadeOut(ScreenState::Title);
+            break;
+        case PauseMenuItem::Quit:
+            m_screen = ScreenState::Quit;
+            m_running = false;
+            break;
+        case PauseMenuItem::Count:
+            break;
+        }
     }
 
     void Application::UpdateGameOver(float deltaSeconds)
@@ -258,32 +345,50 @@ namespace ag
 
     void Application::UpdateSettings()
     {
-        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE))
-        {
-            m_screen = ScreenState::Title;
-            return;
-        }
-
+        const bool paused = m_screen == ScreenState::Paused;
         const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT);
-        if (!click)
-            return;
-
-        const auto control = ScreenOverlay::SettingsControlAt(*click, m_window->Width(), m_window->Height());
-        using Control = ScreenOverlay::SettingsControl;
-        if (control == Control::Back)
+        using Action = ScreenOverlay::SettingsControl::Action;
+        const auto control = click
+            ? ScreenOverlay::SettingsControlAt(*click, m_window->Width(), m_window->Height(), paused)
+            : ScreenOverlay::SettingsControl{};
+        if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE) || control.action == Action::Back)
         {
-            m_screen = ScreenState::Title;
+            if (paused)
+                m_showPauseSettings = false;
+            else
+                m_screen = ScreenState::Title;
             return;
         }
 
-        const auto previousIndex = m_sensitivityIndex;
-        if (control == Control::Decrease && m_sensitivityIndex > 0)
-            --m_sensitivityIndex;
-        else if (control == Control::Increase && m_sensitivityIndex + 1 < config::MouseSensitivityPercent.size())
-            ++m_sensitivityIndex;
+        if (control.action == Action::None)
+            return;
 
-        if (m_sensitivityIndex != previousIndex)
-            m_game->SetMouseSensitivity(config::MouseSensitivity * config::MouseSensitivityPercent[m_sensitivityIndex] / 100.0f);
+        auto& index = m_settingIndices[static_cast<std::size_t>(control.row)];
+        const std::span<const int> options = control.row == SettingRow::Sensitivity
+            ? std::span<const int>(config::MouseSensitivityPercent) : std::span<const int>(config::VolumePercent);
+        const auto previousIndex = index;
+        if (control.action == Action::Decrease && index > 0)
+            --index;
+        else if (control.action == Action::Increase && index + 1 < options.size())
+            ++index;
+        if (index == previousIndex)
+            return;
+
+        const float scale = options[index] / 100.0f;
+        switch (control.row)
+        {
+        case SettingRow::Sensitivity:
+            m_game->SetMouseSensitivity(config::MouseSensitivity * scale);
+            break;
+        case SettingRow::Music:
+            m_audio.SetMusicVolume(scale);
+            break;
+        case SettingRow::Effects:
+            m_audio.SetEffectsVolume(scale);
+            break;
+        case SettingRow::Count:
+            break;
+        }
     }
 
     void Application::Render()
@@ -343,19 +448,24 @@ namespace ag
         m_renderer->DrawHeldLantern(m_game->Player(), m_game->Lantern());
 #endif
         m_renderer->EndScene();
-        if (m_screen == ScreenState::Playing)
+        const bool paused = m_screen == ScreenState::Paused;
+        if (m_screen == ScreenState::Playing || paused)
         {
+            const int width = m_window->Width();
+            const int height = m_window->Height();
             m_hud->RenderBattery(m_game->Lantern().Charge(), m_game->SpareBatteries(),
-                m_window->Width(), m_window->Height(), m_time.DeltaSeconds());
+                width, height, paused ? 0.0f : m_time.DeltaSeconds());
             if (const auto* note = m_game->ReadingNote())
-                m_overlay->RenderNote(note->text, m_window->Width(), m_window->Height(), useLevelTextures);
+                m_overlay->RenderNote(note->text, width, height, useLevelTextures);
             if (m_caughtSeconds)
             {
                 const float progress = *m_caughtSeconds / GameOverTransitionSeconds;
                 const float blur = glm::smoothstep(0.0f, 0.85f, progress);
                 const float darkness = glm::smoothstep(0.0f, 1.0f, progress);
-                m_overlay->RenderCaught(m_window->Width(), m_window->Height(), blur, darkness);
+                m_overlay->RenderCaught(width, height, blur, darkness);
             }
+            if (paused)
+                m_overlay->RenderPause(width, height, m_window->CursorNdc(), m_showPauseSettings, m_settingIndices);
         }
     }
 
@@ -373,16 +483,29 @@ namespace ag
         glClearColor(0.015f, 0.021f, 0.019f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_renderer->BeginScene(camera, camera.Forward(), { 0.63f, 0.76f, 0.72f }, 38.0f, 0.78f);
+
+        if (m_showEscapeAfterglow && m_screenTransition == ScreenTransition::FadeIn)
+        {
+            const float t = m_transitionSeconds;
+            const float rise = glm::smoothstep(0.55f, 0.80f, t);
+            const float fall = 1.0f - glm::smoothstep(0.85f, 1.20f, t);
+
+            const glm::vec3 glowPosition = doorCenter + glm::vec3(-5.0f, -0.8f, 5.0f);
+
+            m_renderer->SetTitleAfterglow(glowPosition, 0.28f * rise * fall);
+        }
+
         m_renderer->DrawLevel(true, &level);
         m_renderer->EndScene();
 
         m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),
-            m_screen == ScreenState::Settings, m_sensitivityIndex);
+            m_screen == ScreenState::Settings, m_settingIndices);
     }
 
     void Application::Shutdown()
     {
         m_running = false;
+        m_audio.Shutdown();
 
         if (m_overlay)
             m_overlay->Shutdown();

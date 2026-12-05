@@ -138,6 +138,13 @@ namespace ag
 #if defined(_DEBUG)
         if (input.WasKeyPressed(GLFW_KEY_B))
             m_debugIgnoreLantern = !m_debugIgnoreLantern;
+        if (input.WasKeyPressed(GLFW_KEY_E))
+        {
+            for (auto& lever : m_levers)
+                lever.raised = true;
+            m_nextLeverIndex = static_cast<int>(m_levers.size());
+            m_level.OpenExit();
+        }
 #endif
 
         if (m_readingNote)

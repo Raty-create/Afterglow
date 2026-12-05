@@ -2,13 +2,12 @@
 
 namespace ag
 {
-    // 프레임 간 시간과 총 플레이 시간을 관리한다.
-    // 탈출 성공 화면의 플레이 시간 표시에도 사용한다.
+    // 프레임 간 시간과 타이머 초기화 이후의 누적 시간을 관리한다.
     class Time
     {
     public:
         void Reset();      // 타이머 기준점 초기화
-        void Tick();       // 프레임 시작 시 호출: delta 갱신
+        void Tick(bool advanceElapsed = true); // 프레임 간 시간은 항상 갱신한다.
 
         float DeltaSeconds() const { return m_delta; }
         float ElapsedSeconds() const { return m_elapsed; }

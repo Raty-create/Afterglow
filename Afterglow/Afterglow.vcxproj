@@ -158,6 +158,7 @@
     <ClCompile Include="src\game\Monster.cpp" />
     <ClCompile Include="src\game\MonsterNavigation.cpp" />
     <ClCompile Include="src\game\Player.cpp" />
+    <ClCompile Include="src\platform\Audio.cpp" />
     <ClCompile Include="src\platform\Input.cpp" />
     <ClCompile Include="src\platform\Window.cpp" />
     <ClCompile Include="src\render\Camera.cpp" />
@@ -169,6 +170,7 @@
     <ClCompile Include="src\render\PngImage.cpp" />
     <ClCompile Include="src\render\Shader.cpp" />
     <ClCompile Include="src\ui\HUD.cpp" />
+    <ClCompile Include="src\ui\OverlayText.cpp" />
     <ClCompile Include="src\ui\ScreenOverlay.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -186,6 +188,7 @@
     <ClInclude Include="src\game\Note.h" />
     <ClInclude Include="src\game\Player.h" />
     <ClInclude Include="src\OpenGLHeaders.h" />
+    <ClInclude Include="src\platform\Audio.h" />
     <ClInclude Include="src\platform\Input.h" />
     <ClInclude Include="src\platform\Window.h" />
     <ClInclude Include="src\render\BoxSurface.h" />

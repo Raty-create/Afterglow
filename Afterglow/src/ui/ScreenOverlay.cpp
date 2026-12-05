@@ -3,21 +3,9 @@
 #include "game/Note.h"
 #include "render/PngImage.h"
 
-#define NOMINMAX
-#undef APIENTRY
-#include <Windows.h>
-
 #include <algorithm>
-#include <cstdint>
-#include <cstring>
-#include <cwchar>
-#include <fstream>
 #include <iostream>
-#include <sstream>
-#include <iterator>
-#include <limits>
-#include <string>
-#include <vector>
+#include <span>
 
 namespace ag
 {
@@ -28,17 +16,18 @@ namespace ag
         constexpr float TitleWidth = 960.0f;
         constexpr float MenuFirstRow = -27.0f;
         constexpr float MenuRowSpacing = 51.0f;
-        constexpr glm::vec2 DecreaseCenter{ -58.0f, MenuFirstRow - MenuRowSpacing };
-        constexpr glm::vec2 IncreaseCenter{ 58.0f, MenuFirstRow - MenuRowSpacing };
-        constexpr glm::vec2 BackCenter{ 0.0f, MenuFirstRow - 2.0f * MenuRowSpacing };
-        constexpr auto MenuFontFace = L"Pretendard Medium";
-        constexpr auto NoteFontFace = L"Noto Sans KR Light";
-        constexpr int TextMaskPadding = 8;
+        constexpr glm::vec2 PauseItemSize{ 286.0f, 44.0f };
+        constexpr glm::vec2 PauseSettingsOffset{ 0.0f, 96.0f };
+        constexpr glm::vec4 TitleMenuColor{ 0.66f, 0.68f, 0.66f, 1.0f };
+        constexpr glm::vec4 MenuHighlightColor{ 0.87f, 0.99f, 0.88f, 1.0f };
+        constexpr float SettingsLabelX = -96.0f;
+        constexpr float SettingsDecreaseX = 12.0f;
+        constexpr float SettingsValueX = 70.0f;
+        constexpr float SettingsIncreaseX = 128.0f;
+        constexpr glm::vec2 SettingsBackCenter{ 0.0f, MenuFirstRow - 3.0f * MenuRowSpacing };
         constexpr int NoteWidth = 480;
         constexpr float NoteHeight = NoteWidth * 297.0f / 210.0f;
         constexpr int NoteMargin = 36;
-        constexpr int NoteFontHeight = 19;
-        constexpr int NoteFooterFontHeight = 16;
         constexpr float NoteRowHeight = 29.0f;
 
         glm::vec2 PixelToNdc(int width, int height)
@@ -57,79 +46,21 @@ namespace ag
             return { 0.0f, -70.0f - MenuRowSpacing * index };
         }
 
+        glm::vec2 PauseItemCenter(std::size_t index)
+        {
+            return { 0.0f, 48.0f - MenuRowSpacing * index };
+        }
+
+        glm::vec2 SettingCenter(std::size_t index, float x)
+        {
+            return { x, MenuFirstRow - MenuRowSpacing * index };
+        }
+
         bool Contains(const glm::vec2& cursorNdc, const glm::vec2& center,
             const glm::vec2& size, const glm::vec2& pixelToNdc)
         {
             return glm::all(glm::lessThanEqual(glm::abs(cursorNdc - center * pixelToNdc),
                 size * pixelToNdc * 0.5f));
-        }
-
-        HFONT CreateUiFont(const wchar_t* fontFace, int fontHeight)
-        {
-            return CreateFontW(-fontHeight, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
-                DEFAULT_PITCH, fontFace);
-        }
-
-        HANDLE LoadPrivateFont(const char* path)
-        {
-            std::ifstream file(path, std::ios::binary);
-            std::vector<char> bytes{ std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
-            if (bytes.empty() || bytes.size() > std::numeric_limits<DWORD>::max())
-                return nullptr;
-
-            DWORD fontCount = 0;
-            return AddFontMemResourceEx(bytes.data(), static_cast<DWORD>(bytes.size()), nullptr, &fontCount);
-        }
-
-        std::vector<std::wstring> WrapNoteLines(std::wstring_view text)
-        {
-            std::vector<std::wstring> lines;
-            const HDC dc = CreateCompatibleDC(nullptr);
-            if (!dc)
-                return lines;
-
-            const HFONT font = CreateUiFont(NoteFontFace, NoteFontHeight);
-            const auto previousFont = font ? SelectObject(dc, font) : nullptr;
-            if (previousFont)
-            {
-                constexpr int maxWidth = NoteWidth - 2 * (NoteMargin + TextMaskPadding);
-                std::wistringstream paragraphs{ std::wstring(text) };
-                std::wstring paragraph;
-                while (std::getline(paragraphs, paragraph))
-                {
-                    std::wstring_view remaining = paragraph;
-                    if (remaining.empty())
-                        lines.emplace_back();
-
-                    while (!remaining.empty())
-                    {
-                        int fit = 0;
-                        SIZE extent{};
-                        if (!GetTextExtentExPointW(dc, remaining.data(), static_cast<int>(remaining.size()),
-                                maxWidth, &fit, nullptr, &extent))
-                            break;
-
-                        auto count = std::min(remaining.size(), static_cast<std::size_t>(std::max(1, fit)));
-                        if (count < remaining.size())
-                        {
-                            const auto space = remaining.rfind(L' ', count);
-                            if (space != std::wstring_view::npos && space > 0)
-                                count = space;
-                        }
-
-                        lines.emplace_back(remaining.substr(0, count));
-                        remaining.remove_prefix(count);
-                        const auto next = remaining.find_first_not_of(L' ');
-                        remaining.remove_prefix(std::min(next, remaining.size()));
-                    }
-                }
-                SelectObject(dc, previousFont);
-            }
-            if (font)
-                DeleteObject(font);
-            DeleteDC(dc);
-            return lines;
         }
     }
 
@@ -157,21 +88,39 @@ namespace ag
         return GameOverMenuItem::Count;
     }
 
-    ScreenOverlay::SettingsControl ScreenOverlay::SettingsControlAt(const glm::vec2& cursorNdc,
-        int width, int height)
+    PauseMenuItem ScreenOverlay::PauseItemAt(const glm::vec2& cursorNdc, int width, int height)
     {
         if (width <= 0 || height <= 0)
-            return SettingsControl::None;
+            return PauseMenuItem::Count;
 
         const auto pixelToNdc = PixelToNdc(width, height);
+        for (std::size_t i = 0; i < static_cast<std::size_t>(PauseMenuItem::Count); ++i)
+            if (Contains(cursorNdc, PauseItemCenter(i), PauseItemSize, pixelToNdc))
+                return static_cast<PauseMenuItem>(i);
+        return PauseMenuItem::Count;
+    }
+
+    ScreenOverlay::SettingsControl ScreenOverlay::SettingsControlAt(const glm::vec2& cursorNdc,
+        int width, int height, bool paused)
+    {
+        if (width <= 0 || height <= 0)
+            return {};
+
+        const auto pixelToNdc = PixelToNdc(width, height);
+        const auto offset = paused ? PauseSettingsOffset : glm::vec2(0.0f);
         constexpr glm::vec2 adjustSize{ 40.0f, 40.0f };
-        if (Contains(cursorNdc, DecreaseCenter, adjustSize, pixelToNdc))
-            return SettingsControl::Decrease;
-        if (Contains(cursorNdc, IncreaseCenter, adjustSize, pixelToNdc))
-            return SettingsControl::Increase;
-        if (Contains(cursorNdc, BackCenter, { 112.0f, 44.0f }, pixelToNdc))
-            return SettingsControl::Back;
-        return SettingsControl::None;
+        using Action = SettingsControl::Action;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(SettingRow::Count); ++i)
+        {
+            const auto row = static_cast<SettingRow>(i);
+            if (Contains(cursorNdc, SettingCenter(i, SettingsDecreaseX) + offset, adjustSize, pixelToNdc))
+                return { Action::Decrease, row };
+            if (Contains(cursorNdc, SettingCenter(i, SettingsIncreaseX) + offset, adjustSize, pixelToNdc))
+                return { Action::Increase, row };
+        }
+        if (Contains(cursorNdc, SettingsBackCenter + offset, { 112.0f, 44.0f }, pixelToNdc))
+            return { Action::Back };
+        return {};
     }
 
     ScreenOverlay::OverlayTexture ScreenOverlay::LoadPng(const wchar_t* path)
@@ -183,74 +132,6 @@ namespace ag
             return {};
 
         return UploadTexture(image.width, image.height, GL_RGBA8, GL_RGBA, image.pixels.data());
-    }
-
-    ScreenOverlay::OverlayTexture ScreenOverlay::CreateTextMask(const wchar_t* text, const wchar_t* fontFace,
-        int fontHeight, int letterSpacing)
-    {
-        const HDC dc = CreateCompatibleDC(nullptr);
-        if (!dc)
-            return {};
-
-        const HFONT font = CreateUiFont(fontFace, fontHeight);
-        if (!font)
-        {
-            DeleteDC(dc);
-            return {};
-        }
-
-        OverlayTexture mask;
-        std::vector<unsigned char> coverage;
-        const auto previousFont = SelectObject(dc, font);
-        const int length = static_cast<int>(std::wcslen(text));
-        SetTextCharacterExtra(dc, letterSpacing);
-        SIZE extent{};
-        if (previousFont && GetTextExtentPoint32W(dc, text, length, &extent))
-        {
-            constexpr int padding = TextMaskPadding;
-            mask.width = extent.cx + 2 * padding;
-            mask.height = extent.cy + 2 * padding;
-
-            BITMAPINFO info{};
-            info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            info.bmiHeader.biWidth = mask.width;
-            info.bmiHeader.biHeight = -mask.height;
-            info.bmiHeader.biPlanes = 1;
-            info.bmiHeader.biBitCount = 32;
-            info.bmiHeader.biCompression = BI_RGB;
-            void* pixels = nullptr;
-            const HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
-            if (bitmap)
-            {
-                const auto previousBitmap = SelectObject(dc, bitmap);
-                if (previousBitmap)
-                {
-                    const auto count = static_cast<std::size_t>(mask.width) * mask.height;
-                    std::memset(pixels, 0, count * sizeof(std::uint32_t));
-                    SetBkMode(dc, TRANSPARENT);
-                    SetTextColor(dc, RGB(255, 255, 255));
-                    if (TextOutW(dc, padding, padding, text, length))
-                    {
-                        GdiFlush();
-                        coverage.resize(count);
-                        const auto* source = static_cast<const std::uint32_t*>(pixels);
-                        for (std::size_t i = 0; i < count; ++i)
-                            coverage[i] = static_cast<unsigned char>(source[i] & 0xffu);
-                    }
-                    SelectObject(dc, previousBitmap);
-                }
-                DeleteObject(bitmap);
-            }
-        }
-        if (previousFont)
-            SelectObject(dc, previousFont);
-        DeleteObject(font);
-        DeleteDC(dc);
-
-        if (coverage.empty())
-            return {};
-
-        return UploadTexture(mask.width, mask.height, GL_R8, GL_RED, coverage.data());
     }
 
     ScreenOverlay::OverlayTexture ScreenOverlay::UploadTexture(int width, int height, GLint internalFormat,
@@ -315,46 +196,7 @@ namespace ag
             return false;
         }
 
-        constexpr auto fontPath = "assets/fonts/Pretendard-Medium.ttf";
-        const HANDLE font = LoadPrivateFont(fontPath);
-        if (!font)
-        {
-            std::cerr << "Cannot load menu font: " << fontPath << '\n';
-            return false;
-        }
-
-        constexpr auto fontFace = MenuFontFace;
-        constexpr std::array menuText{ L"새 게임", L"설정", L"종료" };
-        for (std::size_t i = 0; i < m_menu.size(); ++i)
-            m_menu[i] = CreateTextMask(menuText[i], fontFace, 24, 2);
-        constexpr std::array gameOverMenuText{ L"재시작", L"타이틀로 돌아가기", L"종료" };
-        for (std::size_t i = 0; i < m_gameOverMenu.size(); ++i)
-            m_gameOverMenu[i] = CreateTextMask(gameOverMenuText[i], fontFace, 24, 2);
-        for (std::size_t i = 0; i < m_sensitivityLabels.size(); ++i)
-        {
-            const auto label = std::to_wstring(config::MouseSensitivityPercent[i]) + L"%";
-            m_sensitivityLabels[i] = CreateTextMask(label.c_str(), fontFace, 20, 1);
-        }
-        m_sensitivityTitle = CreateTextMask(L"마우스 감도", fontFace, 24, 1);
-        m_decreaseSensitivity = CreateTextMask(L"−", fontFace, 26, 0);
-        m_increaseSensitivity = CreateTextMask(L"+", fontFace, 26, 0);
-        m_back = CreateTextMask(L"뒤로", fontFace, 20, 1);
-        RemoveFontMemResourceEx(font);
-
-        constexpr auto noteFontPath = "assets/fonts/NotoSansKR-Light.ttf";
-        m_noteFont = LoadPrivateFont(noteFontPath);
-        if (!m_noteFont)
-        {
-            std::cerr << "Cannot load note font: " << noteFontPath << '\n';
-            return false;
-        }
-
-        const auto isLoaded = [](const OverlayTexture& texture) { return texture.texture != 0; };
-        return std::all_of(m_menu.begin(), m_menu.end(), isLoaded)
-            && std::all_of(m_gameOverMenu.begin(), m_gameOverMenu.end(), isLoaded)
-            && std::all_of(m_sensitivityLabels.begin(), m_sensitivityLabels.end(), isLoaded)
-            && isLoaded(m_sensitivityTitle) && isLoaded(m_decreaseSensitivity) && isLoaded(m_increaseSensitivity)
-            && isLoaded(m_back);
+        return InitializeText();
     }
 
     void ScreenOverlay::Shutdown()
@@ -372,20 +214,21 @@ namespace ag
             deleteTexture(item);
         for (auto& item : m_gameOverMenu)
             deleteTexture(item);
+        deleteTexture(m_pauseTitle);
+        deleteTexture(m_resumeLabel);
         for (auto& label : m_sensitivityLabels)
+            deleteTexture(label);
+        for (auto& label : m_volumeLabels)
+            deleteTexture(label);
+        for (auto& label : m_settingTitles)
             deleteTexture(label);
         for (auto& line : m_noteLines)
             deleteTexture(line);
         m_noteLines.clear();
         m_cachedNote.clear();
-        if (m_noteFont)
-        {
-            RemoveFontMemResourceEx(m_noteFont);
-            m_noteFont = nullptr;
-        }
-        deleteTexture(m_sensitivityTitle);
-        deleteTexture(m_decreaseSensitivity);
-        deleteTexture(m_increaseSensitivity);
+        ReleaseNoteFont();
+        deleteTexture(m_decreaseSetting);
+        deleteTexture(m_increaseSetting);
         deleteTexture(m_back);
         glDeleteBuffers(1, &m_vbo);
         glDeleteVertexArrays(1, &m_vao);
@@ -446,8 +289,36 @@ namespace ag
             pixelToNdc * (logoWidth / m_title.width), glm::vec4(1.0f));
     }
 
+    void ScreenOverlay::DrawSettingsControls(SettingsControl hovered, const glm::vec2& pixelToNdc,
+        const glm::vec2& offset, const SettingIndices& settings) const
+    {
+        constexpr glm::vec4 disabled{ 0.36f, 0.38f, 0.37f, 1.0f };
+        using Action = SettingsControl::Action;
+        const auto buttonColor = [&](Action action, SettingRow row, bool enabled)
+        {
+            if (!enabled)
+                return disabled;
+            return action == hovered.action && row == hovered.row ? MenuHighlightColor : TitleMenuColor;
+        };
+        for (std::size_t i = 0; i < m_settingTitles.size(); ++i)
+        {
+            const auto row = static_cast<SettingRow>(i);
+            const auto index = settings[i];
+            const std::span<const OverlayTexture> values = row == SettingRow::Sensitivity
+                ? std::span<const OverlayTexture>(m_sensitivityLabels) : std::span<const OverlayTexture>(m_volumeLabels);
+            DrawTexture(m_settingTitles[i], (SettingCenter(i, SettingsLabelX) + offset) * pixelToNdc, pixelToNdc, TitleMenuColor);
+            DrawTexture(values[index], (SettingCenter(i, SettingsValueX) + offset) * pixelToNdc, pixelToNdc, MenuHighlightColor);
+            DrawTexture(m_decreaseSetting, (SettingCenter(i, SettingsDecreaseX) + offset) * pixelToNdc, pixelToNdc,
+                buttonColor(Action::Decrease, row, index > 0));
+            DrawTexture(m_increaseSetting, (SettingCenter(i, SettingsIncreaseX) + offset) * pixelToNdc, pixelToNdc,
+                buttonColor(Action::Increase, row, index + 1 < values.size()));
+        }
+        const glm::vec4 backColor = hovered.action == Action::Back ? MenuHighlightColor : TitleMenuColor;
+        DrawTexture(m_back, (SettingsBackCenter + offset) * pixelToNdc, pixelToNdc, backColor);
+    }
+
     void ScreenOverlay::RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
-        std::size_t sensitivityIndex) const
+        const SettingIndices& settings) const
     {
         if (width <= 0 || height <= 0)
             return;
@@ -457,37 +328,70 @@ namespace ag
         DrawTitleLogo(pixelToNdc, 158.0f);
 
         m_shader.SetInt("uTextureMode", 1);
-        const glm::vec4 normal{ 0.66f, 0.68f, 0.66f, 1.0f };
-        const glm::vec4 highlight{ 0.87f, 0.99f, 0.88f, 1.0f };
         if (showSettings)
         {
             const auto hovered = SettingsControlAt(cursorNdc, width, height);
-            const glm::vec4 disabled{ 0.36f, 0.38f, 0.37f, 1.0f };
-            const auto buttonColor = [&](SettingsControl control, bool enabled)
-            {
-                if (!enabled)
-                    return disabled;
-                return control == hovered ? highlight : normal;
-            };
-            DrawTexture(m_sensitivityTitle, MenuItemCenter(0) * pixelToNdc, pixelToNdc, normal);
-            DrawTexture(m_sensitivityLabels[sensitivityIndex],
-                { 0.0f, DecreaseCenter.y * pixelToNdc.y }, pixelToNdc, highlight);
-            DrawTexture(m_decreaseSensitivity, DecreaseCenter * pixelToNdc, pixelToNdc,
-                buttonColor(SettingsControl::Decrease, sensitivityIndex > 0));
-            DrawTexture(m_increaseSensitivity, IncreaseCenter * pixelToNdc, pixelToNdc,
-                buttonColor(SettingsControl::Increase, sensitivityIndex + 1 < m_sensitivityLabels.size()));
-            DrawTexture(m_back, BackCenter * pixelToNdc, pixelToNdc, buttonColor(SettingsControl::Back, true));
+            DrawSettingsControls(hovered, pixelToNdc, glm::vec2(0.0f), settings);
         }
         else
         {
             const auto hovered = TitleItemAt(cursorNdc, width, height);
             for (std::size_t i = 0; i < m_menu.size(); ++i)
             {
-                const auto& color = i == static_cast<std::size_t>(hovered) ? highlight : normal;
+                const auto& color = i == static_cast<std::size_t>(hovered) ? MenuHighlightColor : TitleMenuColor;
                 DrawTexture(m_menu[i], MenuItemCenter(i) * pixelToNdc, pixelToNdc, color);
             }
         }
 
+        EndDraw();
+    }
+
+    void ScreenOverlay::RenderPause(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
+        const SettingIndices& settings) const
+    {
+        if (width <= 0 || height <= 0)
+            return;
+
+        const auto pixelToNdc = PixelToNdc(width, height);
+        const glm::vec2 panelHalfSize{ 174.0f, showSettings ? 146.0f : 148.0f };
+        const auto& settingsLabel = m_menu[static_cast<std::size_t>(TitleMenuItem::Settings)];
+        constexpr glm::vec4 headingColor{ 0.84f, 0.86f, 0.83f, 1.0f };
+
+        BeginDraw();
+        m_shader.SetInt("uTextureMode", 0);
+        DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f, 0.0f, 0.0f, 0.58f });
+        DrawQuad(glm::vec2(0.0f), panelHalfSize * pixelToNdc, { 0.20f, 0.22f, 0.21f, 1.0f });
+        DrawQuad(glm::vec2(0.0f), (panelHalfSize - glm::vec2(1.0f)) * pixelToNdc, { 0.065f, 0.075f, 0.070f, 1.0f });
+
+        if (showSettings)
+        {
+            m_shader.SetInt("uTextureMode", 1);
+            DrawTexture(settingsLabel, glm::vec2(0.0f, 115.0f) * pixelToNdc, 1.25f * pixelToNdc, headingColor);
+            DrawSettingsControls(SettingsControlAt(cursorNdc, width, height, true), pixelToNdc,
+                PauseSettingsOffset, settings);
+            EndDraw();
+            return;
+        }
+
+        const auto hovered = PauseItemAt(cursorNdc, width, height);
+        if (hovered != PauseMenuItem::Count)
+            DrawQuad(PauseItemCenter(static_cast<std::size_t>(hovered)) * pixelToNdc,
+                PauseItemSize * pixelToNdc * 0.5f, { 0.13f, 0.17f, 0.15f, 1.0f });
+
+        m_shader.SetInt("uTextureMode", 1);
+        DrawTexture(m_pauseTitle, glm::vec2(0.0f, 110.0f) * pixelToNdc, pixelToNdc, headingColor);
+        const std::array<const OverlayTexture*, static_cast<std::size_t>(PauseMenuItem::Count)> labels{
+            &m_resumeLabel,
+            &settingsLabel,
+            &m_gameOverMenu[static_cast<std::size_t>(GameOverMenuItem::Title)],
+            &m_gameOverMenu[static_cast<std::size_t>(GameOverMenuItem::Quit)]
+        };
+        constexpr glm::vec4 normal{ 0.68f, 0.71f, 0.69f, 1.0f };
+        for (std::size_t i = 0; i < labels.size(); ++i)
+        {
+            const auto& color = i == static_cast<std::size_t>(hovered) ? MenuHighlightColor : normal;
+            DrawTexture(*labels[i], PauseItemCenter(i) * pixelToNdc, pixelToNdc, color);
+        }
         EndDraw();
     }
 
@@ -508,18 +412,7 @@ namespace ag
             return;
 
         if (m_cachedNote != text)
-        {
-            for (const auto& line : m_noteLines)
-                glDeleteTextures(1, &line.texture);
-            m_noteLines.clear();
-
-            for (const auto& line : WrapNoteLines(text))
-                m_noteLines.push_back(line.empty() ? OverlayTexture{} : CreateTextMask(line.c_str(), NoteFontFace,
-                    NoteFontHeight, 0));
-            m_noteLines.push_back(CreateTextMask(L"F / Esc 닫기", NoteFontFace, NoteFooterFontHeight, 0));
-
-            m_cachedNote = text;
-        }
+            UpdateNoteText(text, NoteWidth - 2 * NoteMargin);
 
         const float scale = std::min(0.88f * width / NoteWidth, 0.84f * height / NoteHeight);
         const glm::vec2 pixelToNdc{ 2.0f * scale / width, 2.0f * scale / height };

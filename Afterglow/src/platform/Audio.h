@@ -1,0 +1,48 @@
+#pragma once
+
+#include <vector>
+
+struct IXAudio2;
+struct IXAudio2MasteringVoice;
+struct IXAudio2SourceVoice;
+struct IXAudio2SubmixVoice;
+struct IXAudio2Voice;
+
+namespace ag
+{
+    // 배경음과 효과음을 별도 음성으로 재생하고 음량을 관리한다.
+    class Audio
+    {
+    public:
+        Audio() = default;
+        ~Audio();
+        Audio(const Audio&) = delete;
+        Audio& operator=(const Audio&) = delete;
+
+        void Initialize();
+        void Shutdown();
+        void PlayAmbience();
+        void PlayEscape();
+        void Stop();
+        void SetMusicVolume(float volume);
+        void SetEffectsVolume(float volume);
+
+    private:
+        struct Track
+        {
+            IXAudio2SourceVoice* voice = nullptr;
+            std::vector<unsigned char> samples;
+        };
+
+        void LoadTrack(Track& track, const char* path, IXAudio2Voice* output = nullptr);
+        static void Play(const Track& track, bool loop);
+        static void StopTrack(const Track& track);
+
+        IXAudio2* m_engine = nullptr;
+        IXAudio2MasteringVoice* m_output = nullptr;
+        IXAudio2SubmixVoice* m_effects = nullptr;
+        Track m_ambience;
+        Track m_escape;
+        bool m_comInitialized = false;
+    };
+}
