@@ -9,6 +9,7 @@ namespace ag
     {
         Title,    // 타이틀 메뉴
         Settings, // 타이틀의 설정 화면
+        KeyGuide, // 타이틀의 조작 안내 화면
         Playing,  // 플레이: 1인칭 진행
         Paused,   // 일시정지: 현재 장면과 메뉴 표시
         GameOver, // 게임오버: 괴물에게 붙잡힘, 재시작 가능
@@ -20,6 +21,7 @@ namespace ag
     {
         NewGame,
         Settings,
+        KeyGuide,
         Quit,
         Count
     };
@@ -36,6 +38,7 @@ namespace ag
     {
         Resume,
         Settings,
+        KeyGuide,
         Title,
         Quit,
         Count

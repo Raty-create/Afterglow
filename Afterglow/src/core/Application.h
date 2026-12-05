@@ -31,11 +31,13 @@ namespace ag
 
     private:
         enum class ScreenTransition { None, FadeOut, FadeIn };
+        enum class PausePage { Menu, Settings, KeyGuide };
 
         // 프레임 갱신과 메뉴 입력 처리
         void Update(float deltaSeconds);
         void UpdateTitleMenu();
         void UpdateSettings();
+        void UpdateKeyGuide();
         void UpdatePauseMenu();
         void UpdateGameOver(float deltaSeconds);
 
@@ -66,7 +68,7 @@ namespace ag
         ScreenTransition m_screenTransition = ScreenTransition::None;
         ScreenState m_transitionTarget = ScreenState::Playing;
         float m_transitionSeconds = 0.0f;
-        bool m_showPauseSettings = false;
+        PausePage m_pausePage = PausePage::Menu;
 
         // 붙잡힘, 게임 오버 메뉴, 탈출 로고의 경과 시간
         std::optional<float> m_caughtSeconds;
