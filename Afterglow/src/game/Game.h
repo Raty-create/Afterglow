@@ -77,7 +77,7 @@ namespace ag
         bool m_escaped        = false;
         bool m_caught         = false;
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         // 괴물의 랜턴 감지 비활성화
         bool m_debugIgnoreLantern = false;
 #endif

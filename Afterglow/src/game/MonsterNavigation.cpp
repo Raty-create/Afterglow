@@ -99,11 +99,11 @@ namespace ag
             {
                 auto target = OnCorridorCenter(*corridor, m_position);
                 target[axis] += std::copysign(0.75f, distance);
-                if (MoveTo(target, 3.2f, dt, level) != BtResult::Failure)
+                if (MoveTo(target, config::MonsterChaseSpeed, dt, level) != BtResult::Failure)
                     return;
             }
         }
-        MoveTo(playerFeet, 3.2f, dt, level);
+        MoveTo(playerFeet, config::MonsterChaseSpeed, dt, level);
     }
 
     BtResult Monster::MoveTo(const glm::vec3& target, float speed, float dt, const Level& level)

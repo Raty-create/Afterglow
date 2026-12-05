@@ -76,13 +76,8 @@ namespace ag
         const glm::vec3 sensor = m_position + glm::vec3(0.0f, 1.4f, 0.0f);
         const bool nearbySpill = std::abs(playerFeet.y - m_position.y) < 0.4f
             && glm::distance(lanternPosition, sensor) <= light.range * 0.25f;
-        if (directionCos <= Lantern::BeamOuterCos)
-            return nearbySpill;
-
         const bool visible = light.StrengthAt(distance, directionCos) >= VisibleLightThreshold;
-        if (nearbySpill)
-            return visible || level.BlocksInteraction(lanternPosition, surface);
-        return visible && !level.BlocksInteraction(lanternPosition, surface);
+        return (nearbySpill || visible) && !level.BlocksInteraction(lanternPosition, surface);
     }
 
     bool Monster::Update(float dt, const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
@@ -93,9 +88,16 @@ namespace ag
         m_routeRetrySeconds = std::max(0.0f, m_routeRetrySeconds - dt);
         const bool detectsLight = DetectsLantern(level, light, playerFeet, lanternPosition, lanternDirection);
 
-        const glm::vec3 contactHeight{ 0.0f,0.9f,0.0f };
-        const bool canCatch = glm::length(playerFeet - m_position) <= 0.55f
-            && !level.BlocksInteraction(m_position + contactHeight, playerFeet + contactHeight);
+        const glm::vec3 contactHeight{ 0.0f, 0.9f, 0.0f };
+        const glm::vec3 monsterCenter = m_position + contactHeight;
+        const glm::vec3 playerCenter = playerFeet + contactHeight;
+        const float playerDistance = glm::distance(m_position, playerFeet);
+        const bool canCatch = playerDistance <= 0.55f && !level.BlocksInteraction(monsterCenter, playerCenter);
+
+        // 경계나 추격 중에는 랜턴이 켜져 있고 시야가 트여 있으면 빛을 피한 플레이어도 계속 추적한다.
+        const bool hasTarget = detectsLight || ((m_state == State::Alerted || m_state == State::Chasing)
+            && light.intensity > 0.0f && playerDistance < light.range
+            && !level.BlocksInteraction(monsterCenter, playerCenter));
 
         bool caught = false;
         PrioritySelector({
@@ -108,7 +110,7 @@ namespace ag
             [&] {
                 const bool firstDetection = detectsLight && m_state == State::Patrolling;
                 return When(firstDetection || m_state == State::Alerted, [&] {
-                    if (detectsLight)
+                    if (hasTarget)
                         m_lastSeen = playerFeet;
 
                     if (firstDetection)
@@ -133,7 +135,7 @@ namespace ag
                 });
             },
             [&] {
-                return When(detectsLight, [&] {
+                return When(hasTarget, [&] {
                     m_state = State::Chasing;
                     m_lastSeen = playerFeet;
                     m_searchSeconds = 0.0f;
@@ -148,7 +150,7 @@ namespace ag
                     m_state = State::Searching;
                     if (!m_searchArrived)
                     {
-                        const auto result = NavigateTo(*m_lastSeen, 1.8f, dt, level);
+                        const auto result = NavigateTo(*m_lastSeen, config::MonsterSearchSpeed, dt, level);
                         if (result != BtResult::Success)
                         {
                             if (result == BtResult::Failure)
@@ -169,7 +171,7 @@ namespace ag
             [&] {
                 m_state = State::Patrolling;
                 const auto& goal = PatrolPoints[m_patrolOrder[m_patrolIndex]];
-                const auto result = NavigateTo(goal, 1.4f, dt, level);
+                const auto result = NavigateTo(goal, config::MonsterPatrolSpeed, dt, level);
 
                 if (result == BtResult::Running)
                     return result;
@@ -214,7 +216,7 @@ namespace ag
 
         float yaw = m_targetYaw;
         float cycleDistance = 1.10f;
-        float gaitSpeed = 1.4f;
+        float gaitSpeed = config::MonsterPatrolSpeed;
         float armSwing = 0.25f;
         float legSwing = 0.25f;
         float upperBodyPitch = 0.0f;
@@ -230,7 +232,7 @@ namespace ag
             break;
         case State::Searching:
             cycleDistance = 1.20f;
-            gaitSpeed = 1.8f;
+            gaitSpeed = config::MonsterSearchSpeed;
             armSwing = 0.29f;
             legSwing = 0.28f;
             upperBodyPitch = glm::radians(-2.0f);
@@ -239,7 +241,7 @@ namespace ag
             break;
         case State::Chasing:
             cycleDistance = 1.55f;
-            gaitSpeed = 3.2f;
+            gaitSpeed = config::MonsterChaseSpeed;
             armSwing = 0.43f;
             legSwing = 0.39f;
             upperBodyPitch = glm::radians(8.0f);

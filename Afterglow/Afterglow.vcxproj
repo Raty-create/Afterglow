@@ -69,6 +69,7 @@
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\..\..\..\..\OpenGL_Libs\OpenGL_Config.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
@@ -147,6 +148,11 @@
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64' And '$(AfterglowDemoControls)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>AFTERGLOW_DEMO_CONTROLS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\core\Application.cpp" />
@@ -215,12 +221,8 @@
     <None Include="shaders\scene\lighting.glsl" />
     <None Include="shaders\ui.vert" />
     <None Include="shaders\ui.frag" />
-    <None Include="assets\models\.gitkeep" />
     <None Include="assets\models\monster.obj" />
     <None Include="assets\models\monster.mtl" />
-    <None Include="assets\textures\.gitkeep" />
-    <None Include="assets\audio\.gitkeep" />
-    <None Include="assets\notes\.gitkeep" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

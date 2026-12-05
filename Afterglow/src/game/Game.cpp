@@ -135,7 +135,7 @@ namespace ag
         if (m_escaped || m_caught)
             return std::nullopt;
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         if (input.WasKeyPressed(GLFW_KEY_B))
             m_debugIgnoreLantern = !m_debugIgnoreLantern;
         if (input.WasKeyPressed(GLFW_KEY_E))
@@ -168,7 +168,7 @@ namespace ag
         m_lantern.Update(deltaSeconds);
         const auto& camera = m_player.ViewCamera();
         auto lightForMonster = m_lantern.Light();
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         if (m_debugIgnoreLantern)
             lightForMonster = {};
 #endif
