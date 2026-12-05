@@ -101,6 +101,12 @@ namespace ag
             return;
         }
 
+        if (m_screen == ScreenState::KeyGuide)
+        {
+            UpdateKeyGuide();
+            return;
+        }
+
         if (m_screen == ScreenState::Title)
         {
             UpdateTitleMenu();
@@ -127,7 +133,7 @@ namespace ag
             if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE) && !m_game->ReadingNote() && !m_escapeLeadInSeconds)
             {
                 m_screen = ScreenState::Paused;
-                m_showPauseSettings = false;
+                m_pausePage = PausePage::Menu;
                 m_window->ReleaseCursor();
                 m_audio.StopFootsteps();
                 return;
@@ -208,6 +214,9 @@ namespace ag
         case TitleMenuItem::Settings:
             m_screen = ScreenState::Settings;
             break;
+        case TitleMenuItem::KeyGuide:
+            m_screen = ScreenState::KeyGuide;
+            break;
         case TitleMenuItem::Quit:
             m_screen = ScreenState::Quit;
             m_running = false;
@@ -278,9 +287,14 @@ namespace ag
 
     void Application::UpdatePauseMenu()
     {
-        if (m_showPauseSettings)
+        if (m_pausePage == PausePage::Settings)
         {
             UpdateSettings();
+            return;
+        }
+        if (m_pausePage == PausePage::KeyGuide)
+        {
+            UpdateKeyGuide();
             return;
         }
 
@@ -297,7 +311,10 @@ namespace ag
             m_window->CaptureCursor();
             break;
         case PauseMenuItem::Settings:
-            m_showPauseSettings = true;
+            m_pausePage = PausePage::Settings;
+            break;
+        case PauseMenuItem::KeyGuide:
+            m_pausePage = PausePage::KeyGuide;
             break;
         case PauseMenuItem::Title:
             BeginFadeOut(ScreenState::Title);
@@ -363,7 +380,7 @@ namespace ag
         if (m_input.WasKeyPressed(GLFW_KEY_ESCAPE) || control.action == Action::Back)
         {
             if (paused)
-                m_showPauseSettings = false;
+                m_pausePage = PausePage::Menu;
             else
                 m_screen = ScreenState::Title;
             return;
@@ -400,9 +417,22 @@ namespace ag
         }
     }
 
+    void Application::UpdateKeyGuide()
+    {
+        const auto click = m_input.MousePressPosition(GLFW_MOUSE_BUTTON_LEFT);
+        const bool clickedBack = click && ScreenOverlay::IsKeyGuideBackAt(*click, m_window->Width(), m_window->Height());
+        if (!m_input.WasKeyPressed(GLFW_KEY_ESCAPE) && !clickedBack)
+            return;
+
+        if (m_screen == ScreenState::Paused)
+            m_pausePage = PausePage::Menu;
+        else
+            m_screen = ScreenState::Title;
+    }
+
     void Application::Render()
     {
-        if (m_screen == ScreenState::Title || m_screen == ScreenState::Settings)
+        if (m_screen == ScreenState::Title || m_screen == ScreenState::Settings || m_screen == ScreenState::KeyGuide)
         {
             RenderTitle();
             return;
@@ -474,7 +504,13 @@ namespace ag
                 m_overlay->RenderCaught(width, height, blur, darkness);
             }
             if (paused)
-                m_overlay->RenderPause(width, height, m_window->CursorNdc(), m_showPauseSettings, m_settingIndices);
+            {
+                if (m_pausePage == PausePage::KeyGuide)
+                    m_overlay->RenderKeyGuide(width, height, m_window->CursorNdc());
+                else
+                    m_overlay->RenderPause(width, height, m_window->CursorNdc(), m_pausePage == PausePage::Settings,
+                        m_settingIndices);
+            }
         }
     }
 
@@ -507,8 +543,11 @@ namespace ag
         m_renderer->DrawLevel(true, &level);
         m_renderer->EndScene();
 
-        m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),
-            m_screen == ScreenState::Settings, m_settingIndices);
+        if (m_screen == ScreenState::KeyGuide)
+            m_overlay->RenderKeyGuide(m_window->Width(), m_window->Height(), m_window->CursorNdc());
+        else
+            m_overlay->RenderTitle(m_window->Width(), m_window->Height(), m_window->CursorNdc(),
+                m_screen == ScreenState::Settings, m_settingIndices);
     }
 
     void Application::Shutdown()

@@ -174,7 +174,7 @@ namespace ag
         }
 
         constexpr auto fontFace = MenuFontFace;
-        constexpr std::array menuText{ L"새 게임", L"설정", L"종료" };
+        constexpr std::array menuText{ L"새 게임", L"설정", L"키 가이드", L"종료" };
         for (std::size_t i = 0; i < m_menu.size(); ++i)
             m_menu[i] = CreateTextMask(menuText[i], fontFace, 24, 2);
         constexpr std::array gameOverMenuText{ L"재시작", L"타이틀로 돌아가기", L"종료" };
@@ -198,6 +198,24 @@ namespace ag
         m_decreaseSetting = CreateTextMask(L"−", fontFace, 26, 0);
         m_increaseSetting = CreateTextMask(L"+", fontFace, 26, 0);
         m_back = CreateTextMask(L"뒤로", fontFace, 20, 1);
+
+        constexpr const wchar_t* keyGuideText[][2] = {
+            { L"W / A / S / D", L"이동" },
+            { L"마우스 이동", L"시점 회전" },
+            { L"Shift + W", L"달리기 (A / D로 대각선 이동)" },
+            { L"Ctrl + WASD", L"웅크린 채 이동" },
+            { L"마우스 휠", L"랜턴 밝기 조절 (꺼짐 / 약 / 중 / 강)" },
+            { L"F", L"배터리 줍기, 레버 조작, 메모 열기·닫기" },
+            { L"R", L"예비 배터리로 교체" },
+            { L"Esc", L"일시정지 / 메모 또는 가이드 닫기" },
+            { L"마우스 왼쪽 클릭", L"메뉴 항목 선택" },
+        };
+        static_assert(std::size(keyGuideText) == std::tuple_size_v<decltype(m_keyGuideRows)>);
+        for (std::size_t i = 0; i < m_keyGuideRows.size(); ++i)
+        {
+            m_keyGuideRows[i].key = CreateTextMask(keyGuideText[i][0], fontFace, 19, 1);
+            m_keyGuideRows[i].action = CreateTextMask(keyGuideText[i][1], fontFace, 21, 0);
+        }
         RemoveFontMemResourceEx(font);
 
         constexpr auto noteFontPath = "assets/fonts/NotoSansKR-Light.ttf";
@@ -215,6 +233,9 @@ namespace ag
             && std::all_of(m_settingTitles.begin(), m_settingTitles.end(), isLoaded)
             && std::all_of(m_sensitivityLabels.begin(), m_sensitivityLabels.end(), isLoaded)
             && std::all_of(m_volumeLabels.begin(), m_volumeLabels.end(), isLoaded)
+            && std::all_of(m_keyGuideRows.begin(), m_keyGuideRows.end(), [&](const KeyGuideRow& row) {
+                return isLoaded(row.key) && isLoaded(row.action);
+            })
             && isLoaded(m_decreaseSetting) && isLoaded(m_increaseSetting)
             && isLoaded(m_back);
     }

@@ -17,6 +17,8 @@ namespace ag
         constexpr float MenuFirstRow = -27.0f;
         constexpr float MenuRowSpacing = 51.0f;
         constexpr glm::vec2 PauseItemSize{ 286.0f, 44.0f };
+        constexpr glm::vec2 KeyGuideBackCenter{ 0.0f, -226.0f };
+        constexpr glm::vec2 KeyGuideBackSize{ 148.0f, 42.0f };
         constexpr glm::vec2 PauseSettingsOffset{ 0.0f, 96.0f };
         constexpr glm::vec4 TitleMenuColor{ 0.66f, 0.68f, 0.66f, 1.0f };
         constexpr glm::vec4 MenuHighlightColor{ 0.87f, 0.99f, 0.88f, 1.0f };
@@ -48,7 +50,7 @@ namespace ag
 
         glm::vec2 PauseItemCenter(std::size_t index)
         {
-            return { 0.0f, 48.0f - MenuRowSpacing * index };
+            return { 0.0f, 74.0f - MenuRowSpacing * index };
         }
 
         glm::vec2 SettingCenter(std::size_t index, float x)
@@ -121,6 +123,12 @@ namespace ag
         if (Contains(cursorNdc, SettingsBackCenter + offset, { 112.0f, 44.0f }, pixelToNdc))
             return { Action::Back };
         return {};
+    }
+
+    bool ScreenOverlay::IsKeyGuideBackAt(const glm::vec2& cursorNdc, int width, int height)
+    {
+        return width > 0 && height > 0
+            && Contains(cursorNdc, KeyGuideBackCenter, KeyGuideBackSize, PixelToNdc(width, height));
     }
 
     ScreenOverlay::OverlayTexture ScreenOverlay::LoadPng(const wchar_t* path)
@@ -230,6 +238,11 @@ namespace ag
         deleteTexture(m_decreaseSetting);
         deleteTexture(m_increaseSetting);
         deleteTexture(m_back);
+        for (auto& row : m_keyGuideRows)
+        {
+            deleteTexture(row.key);
+            deleteTexture(row.action);
+        }
         glDeleteBuffers(1, &m_vbo);
         glDeleteVertexArrays(1, &m_vao);
         m_vbo = 0;
@@ -353,15 +366,12 @@ namespace ag
             return;
 
         const auto pixelToNdc = PixelToNdc(width, height);
-        const glm::vec2 panelHalfSize{ 174.0f, showSettings ? 146.0f : 148.0f };
+        const glm::vec2 panelHalfSize{ 174.0f, showSettings ? 146.0f : 174.0f };
         const auto& settingsLabel = m_menu[static_cast<std::size_t>(TitleMenuItem::Settings)];
         constexpr glm::vec4 headingColor{ 0.84f, 0.86f, 0.83f, 1.0f };
 
         BeginDraw();
-        m_shader.SetInt("uTextureMode", 0);
-        DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f, 0.0f, 0.0f, 0.58f });
-        DrawQuad(glm::vec2(0.0f), panelHalfSize * pixelToNdc, { 0.20f, 0.22f, 0.21f, 1.0f });
-        DrawQuad(glm::vec2(0.0f), (panelHalfSize - glm::vec2(1.0f)) * pixelToNdc, { 0.065f, 0.075f, 0.070f, 1.0f });
+        DrawMenuPanel(panelHalfSize, pixelToNdc);
 
         if (showSettings)
         {
@@ -379,10 +389,11 @@ namespace ag
                 PauseItemSize * pixelToNdc * 0.5f, { 0.13f, 0.17f, 0.15f, 1.0f });
 
         m_shader.SetInt("uTextureMode", 1);
-        DrawTexture(m_pauseTitle, glm::vec2(0.0f, 110.0f) * pixelToNdc, pixelToNdc, headingColor);
+        DrawTexture(m_pauseTitle, glm::vec2(0.0f, 135.0f) * pixelToNdc, pixelToNdc, headingColor);
         const std::array<const OverlayTexture*, static_cast<std::size_t>(PauseMenuItem::Count)> labels{
             &m_resumeLabel,
             &settingsLabel,
+            &m_menu[static_cast<std::size_t>(TitleMenuItem::KeyGuide)],
             &m_gameOverMenu[static_cast<std::size_t>(GameOverMenuItem::Title)],
             &m_gameOverMenu[static_cast<std::size_t>(GameOverMenuItem::Quit)]
         };
@@ -392,6 +403,55 @@ namespace ag
             const auto& color = i == static_cast<std::size_t>(hovered) ? MenuHighlightColor : normal;
             DrawTexture(*labels[i], PauseItemCenter(i) * pixelToNdc, pixelToNdc, color);
         }
+        EndDraw();
+    }
+
+    void ScreenOverlay::DrawMenuPanel(const glm::vec2& halfSize, const glm::vec2& pixelToNdc) const
+    {
+        m_shader.SetInt("uTextureMode", 0);
+        DrawQuad(glm::vec2(0.0f), glm::vec2(1.0f), { 0.0f, 0.0f, 0.0f, 0.58f });
+        DrawQuad(glm::vec2(0.0f), halfSize * pixelToNdc, { 0.20f, 0.22f, 0.21f, 1.0f });
+        DrawQuad(glm::vec2(0.0f), (halfSize - glm::vec2(1.0f)) * pixelToNdc, { 0.065f, 0.075f, 0.070f, 1.0f });
+    }
+
+    void ScreenOverlay::RenderKeyGuide(int width, int height, const glm::vec2& cursorNdc) const
+    {
+        if (width <= 0 || height <= 0)
+            return;
+
+        const auto pixelToNdc = PixelToNdc(width, height);
+        const bool hovered = IsKeyGuideBackAt(cursorNdc, width, height);
+        constexpr glm::vec4 keyBackground{ 0.115f, 0.14f, 0.125f, 1.0f };
+        constexpr glm::vec4 actionColor{ 0.78f, 0.80f, 0.78f, 1.0f };
+        constexpr float firstRowY = 172.0f;
+        constexpr float rowSpacing = 40.0f;
+        constexpr float keyX = -193.0f;
+        constexpr float actionLeft = -73.0f;
+
+        BeginDraw();
+        DrawMenuPanel({ 316.0f, 270.0f }, pixelToNdc);
+        DrawQuad(glm::vec2(0.0f, 205.0f) * pixelToNdc, glm::vec2(284.0f, 0.5f) * pixelToNdc,
+            { 0.20f, 0.24f, 0.22f, 1.0f });
+        for (std::size_t i = 0; i < m_keyGuideRows.size(); ++i)
+        {
+            const float y = firstRowY - rowSpacing * i;
+            DrawQuad(glm::vec2(keyX, y) * pixelToNdc, glm::vec2(92.0f, 15.0f) * pixelToNdc, keyBackground);
+        }
+        DrawQuad(KeyGuideBackCenter * pixelToNdc, KeyGuideBackSize * pixelToNdc * 0.5f,
+            hovered ? glm::vec4(0.19f, 0.25f, 0.21f, 1.0f) : keyBackground);
+
+        m_shader.SetInt("uTextureMode", 1);
+        const auto& heading = m_menu[static_cast<std::size_t>(TitleMenuItem::KeyGuide)];
+        DrawTexture(heading, glm::vec2(0.0f, 235.0f) * pixelToNdc, 1.38f * pixelToNdc, MenuHighlightColor);
+        for (std::size_t i = 0; i < m_keyGuideRows.size(); ++i)
+        {
+            const float y = firstRowY - rowSpacing * i;
+            const auto& row = m_keyGuideRows[i];
+            DrawTexture(row.key, glm::vec2(keyX, y) * pixelToNdc, pixelToNdc, MenuHighlightColor);
+            DrawTexture(row.action, glm::vec2(actionLeft + 0.5f * row.action.width, y) * pixelToNdc,
+                pixelToNdc, actionColor);
+        }
+        DrawTexture(m_back, KeyGuideBackCenter * pixelToNdc, pixelToNdc, hovered ? MenuHighlightColor : actionColor);
         EndDraw();
     }
 

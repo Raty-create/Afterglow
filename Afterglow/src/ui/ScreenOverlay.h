@@ -30,12 +30,14 @@ namespace ag
         static GameOverMenuItem GameOverItemAt(const glm::vec2& cursorNdc, int width, int height);
         static PauseMenuItem PauseItemAt(const glm::vec2& cursorNdc, int width, int height);
         static SettingsControl SettingsControlAt(const glm::vec2& cursorNdc, int width, int height, bool paused = false);
+        static bool IsKeyGuideBackAt(const glm::vec2& cursorNdc, int width, int height);
 
         // 타이틀, 설정, 일시정지 메뉴 그리기
         void RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
                          const SettingIndices& settings) const;
         void RenderPause(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
                          const SettingIndices& settings) const;
+        void RenderKeyGuide(int width, int height, const glm::vec2& cursorNdc) const;
 
         // 페이드, 힌트 메모, 붙잡힘 연출
         void RenderFade(float opacity) const;
@@ -55,6 +57,12 @@ namespace ag
             int height = 0;
         };
 
+        struct KeyGuideRow
+        {
+            OverlayTexture key;
+            OverlayTexture action;
+        };
+
         // 이미지 로딩과 OpenGL 텍스처 업로드
         static OverlayTexture LoadPng(const wchar_t* path);
         static OverlayTexture UploadTexture(int width, int height, GLint internalFormat,
@@ -70,6 +78,7 @@ namespace ag
         // 2D 그리기 상태와 사각형·텍스처 렌더링
         void BeginDraw() const;
         void EndDraw() const;
+        void DrawMenuPanel(const glm::vec2& halfSize, const glm::vec2& pixelToNdc) const;
         void DrawTitleLogo(const glm::vec2& pixelToNdc, float centerY) const;
         void DrawSettingsControls(SettingsControl hovered, const glm::vec2& pixelToNdc,
                                   const glm::vec2& offset, const SettingIndices& settings) const;
@@ -99,6 +108,7 @@ namespace ag
         OverlayTexture m_decreaseSetting;
         OverlayTexture m_increaseSetting;
         OverlayTexture m_back;
+        std::array<KeyGuideRow, 9> m_keyGuideRows;
 
         // 메모 폰트와 마지막으로 렌더링한 본문 캐시
         void* m_noteFont = nullptr;
