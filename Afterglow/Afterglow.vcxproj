@@ -221,12 +221,8 @@
     <None Include="shaders\scene\lighting.glsl" />
     <None Include="shaders\ui.vert" />
     <None Include="shaders\ui.frag" />
-    <None Include="assets\models\.gitkeep" />
     <None Include="assets\models\monster.obj" />
     <None Include="assets\models\monster.mtl" />
-    <None Include="assets\textures\.gitkeep" />
-    <None Include="assets\audio\.gitkeep" />
-    <None Include="assets\notes\.gitkeep" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

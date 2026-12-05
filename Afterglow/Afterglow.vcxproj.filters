@@ -218,12 +218,8 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <None Include="assets\models\.gitkeep" />
     <None Include="assets\models\monster.obj" />
     <None Include="assets\models\monster.mtl" />
-    <None Include="assets\textures\.gitkeep" />
-    <None Include="assets\audio\.gitkeep" />
-    <None Include="assets\notes\.gitkeep" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\OpenGLHeaders.h">
