@@ -23,16 +23,21 @@ namespace ag
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLuint), indices.data(), GL_STATIC_DRAW);
 
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)0);
+        constexpr GLsizei stride = VertexFloatCount * sizeof(GLfloat);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
         glEnableVertexAttribArray(0);
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(3 * sizeof(float)));
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(GLfloat)));
         glEnableVertexAttribArray(1);
-        glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), (void*)(6 * sizeof(float)));
+        glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(GLfloat)));
         glEnableVertexAttribArray(2);
+        glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, stride, (void*)(9 * sizeof(GLfloat)));
+        glEnableVertexAttribArray(3);
+        glVertexAttribPointer(4, 2, GL_FLOAT, GL_FALSE, stride, (void*)(10 * sizeof(GLfloat)));
+        glEnableVertexAttribArray(4);
 
         glBindVertexArray(0);
 
-        m_vertexCount = static_cast<GLuint>(verts.size() / 9);
+        m_vertexCount = static_cast<GLuint>(verts.size() / VertexFloatCount);
         m_indexCount  = (GLuint)indices.size();
     }
 
@@ -79,6 +84,8 @@ namespace ag
                 verts.push_back(FaceNormal[f].x);
                 verts.push_back(FaceNormal[f].y);
                 verts.push_back(FaceNormal[f].z);
+                verts.push_back(0.0f);
+                verts.insert(verts.end(), { -1.0f, -1.0f });
             }
             const GLuint b = static_cast<GLuint>(f * 4);
             indices.insert(indices.end(), { b, b + 1, b + 2,   b, b + 2, b + 3 });
@@ -108,7 +115,7 @@ namespace ag
 
         verts.clear();
         indices.clear();
-        verts.reserve((SLICES + 1) * (STACKS + 1) * 9);
+        verts.reserve((SLICES + 1) * (STACKS + 1) * VertexFloatCount);
         indices.reserve(SLICES * STACKS * 6);
 
         // 위도(phi) 0~pi, 경도(theta) 0~2pi 로 구의 정점 배치
@@ -136,6 +143,8 @@ namespace ag
                 verts.push_back(nx);
                 verts.push_back(ny);
                 verts.push_back(nz);
+                verts.push_back(0.0f);
+                verts.insert(verts.end(), { -1.0f, -1.0f });
             }
         }
 
@@ -182,13 +191,13 @@ namespace ag
         }
     }
 
-    void Mesh::Draw() const
+    void Mesh::Draw(GLenum primitive) const
     {
         if (!IsValid() || m_indexCount == 0)
             return;
 
         glBindVertexArray(m_vao);
-        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
+        glDrawElements(primitive, static_cast<GLsizei>(m_indexCount), GL_UNSIGNED_INT, nullptr);
         glBindVertexArray(0);
     }
 }

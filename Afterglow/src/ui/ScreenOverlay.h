@@ -26,7 +26,7 @@ namespace ag
         void RenderTitle(int width, int height, const glm::vec2& cursorNdc, bool showSettings,
                          std::size_t sensitivityIndex) const;
         void RenderFade(float opacity) const;
-        void RenderNote(std::wstring_view text, int width, int height);
+        void RenderNote(std::wstring_view text, int width, int height, bool useLevelTextures);
         void RenderCaught(int width, int height, float blur, float darkness);
         void RenderGameOver(int width, int height, const glm::vec2& cursorNdc,
                             float imageOpacity, float menuOpacity) const;
@@ -57,6 +57,7 @@ namespace ag
         GLuint m_vbo = 0;
         OverlayTexture m_title;
         OverlayTexture m_gameOver;
+        OverlayTexture m_notePaper;
         OverlayTexture m_sceneCapture;
         std::array<OverlayTexture, static_cast<std::size_t>(TitleMenuItem::Count)> m_menu;
         std::array<OverlayTexture, static_cast<std::size_t>(GameOverMenuItem::Count)> m_gameOverMenu;

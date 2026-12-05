@@ -165,6 +165,7 @@
     <ClCompile Include="src\render\Camera.cpp" />
     <ClCompile Include="src\render\Mesh.cpp" />
     <ClCompile Include="src\render\Renderer.cpp" />
+    <ClCompile Include="src\render\PngImage.cpp" />
     <ClCompile Include="src\render\Shader.cpp" />
     <ClCompile Include="src\ui\HUD.cpp" />
     <ClCompile Include="src\ui\ScreenOverlay.cpp" />
@@ -191,6 +192,7 @@
     <ClInclude Include="src\render\Camera.h" />
     <ClInclude Include="src\render\Mesh.h" />
     <ClInclude Include="src\render\Renderer.h" />
+    <ClInclude Include="src\render\PngImage.h" />
     <ClInclude Include="src\render\Shader.h" />
     <ClInclude Include="src\ui\HUD.h" />
     <ClInclude Include="src\ui\ScreenOverlay.h" />

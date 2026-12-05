@@ -1,6 +1,5 @@
 #include "game/Monster.h"
 
-#include "game/Lantern.h"
 #include "game/Level.h"
 
 #include <algorithm>
@@ -133,15 +132,14 @@ namespace ag
         }
     }
 
-    bool Monster::DetectsLantern(const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+    bool Monster::DetectsLantern(const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
         const glm::vec3& lanternPosition, const glm::vec3& lanternDirection) const
     {
-        const auto light = lantern.Light();
         if (light.intensity <= 0.0f)
             return false;
 
         // 정면에서는 현재 모델의 몸 표면에 닿은 빛을 장면 셰이더와 같은 기준으로 판정한다.
-        const glm::vec3 bodyCenter = m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f);
+        const glm::vec3 bodyCenter = BodyCenter();
         const glm::vec3 surface = glm::clamp(lanternPosition, bodyCenter - BodyHalfSize, bodyCenter + BodyHalfSize);
         const glm::vec3 toSurface = surface - lanternPosition;
         const float distance = glm::length(toSurface);
@@ -161,11 +159,11 @@ namespace ag
         return visible && !level.BlocksInteraction(lanternPosition, surface);
     }
 
-    bool Monster::Update(float dt, const Level& level, const Lantern& lantern, const glm::vec3& playerFeet,
+    bool Monster::Update(float dt, const Level& level, const Lantern::LightSettings& light, const glm::vec3& playerFeet,
         const glm::vec3& lanternPosition, const glm::vec3& lanternDirection)
     {
         m_routeRetrySeconds = std::max(0.0f, m_routeRetrySeconds - dt);
-        const bool detectsLight = DetectsLantern(level, lantern, playerFeet, lanternPosition, lanternDirection);
+        const bool detectsLight = DetectsLantern(level, light, playerFeet, lanternPosition, lanternDirection);
 
         const glm::vec3 contactHeight{ 0.0f,0.9f,0.0f };
         const bool canCatch = glm::length(playerFeet - m_position) <= 0.55f

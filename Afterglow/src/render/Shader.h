@@ -12,6 +12,7 @@ namespace ag
         void Destroy();
 
         void Use() const;
+        bool BindUniformBlock(const char* name, GLuint binding) const;
         bool IsValid() const { return m_shaderProgram != 0; }
 
         void SetInt(const char* name, int value) const;

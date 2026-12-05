@@ -6,10 +6,14 @@
 layout (location = 0) in vec3 aPos;
 layout (location = 1) in vec3 aColor;
 layout (location = 2) in vec3 aNormal;
+layout (location = 3) in float aSurfaceKind;
+layout (location = 4) in vec2 aFaceUv;
 
 out vec3 vWorldPos;
 out vec3 vColor;
 out vec3 vNormal;
+flat out int vSurfaceKind;
+out vec2 vFaceUv;
 
 uniform mat4 model, view, projection;
 uniform vec3 uObjectColor;
@@ -18,6 +22,8 @@ void main() {
 	vWorldPos = vec3(model * vec4(aPos, 1.0f));
 	vNormal = mat3(transpose(inverse(model))) * aNormal;
 	vColor = aColor * uObjectColor;
+    vSurfaceKind = int(aSurfaceKind);
+    vFaceUv = aFaceUv;
 
     gl_Position = projection * view * model * vec4(aPos, 1.0);
 }

@@ -7,6 +7,8 @@ namespace ag
     class Mesh
     {
     public:
+        static constexpr int VertexFloatCount = 12; // 위치, 색상, 노멀, 표면 종류, 면 UV
+
         ~Mesh();
 
         void Upload(const std::vector<GLfloat>& verts, const std::vector<GLuint>& indices);
@@ -16,7 +18,7 @@ namespace ag
         bool CreateSphere(float radius = 0.5f, int segments = 16);
         void Destroy();
 
-        void Draw() const;
+        void Draw(GLenum primitive = GL_TRIANGLES) const;
 
         unsigned int VertexCount() const { return m_vertexCount; }
         bool IsValid() const { return m_vao != 0; }

@@ -135,7 +135,13 @@
     <ClCompile Include="src\render\Renderer.cpp">
       <Filter>src\render</Filter>
     </ClCompile>
+    <ClCompile Include="src\render\PngImage.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
     <ClInclude Include="src\render\Renderer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\PngImage.h">
       <Filter>src\render</Filter>
     </ClInclude>
     <ClCompile Include="src\render\Shader.cpp">

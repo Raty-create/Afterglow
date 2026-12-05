@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/Level.h"
+#include "render/Mesh.h"
 
 #include <algorithm>
 #include <cmath>
@@ -90,18 +91,40 @@ namespace ag
 
                     glm::vec3 normal{ 0.0f };
                     normal[axis] = positive ? 1.0f : -1.0f;
-                    const glm::vec3 color = boxes[i].color;
+                    const Wall& source = boxes[i];
+                    const glm::vec3 color = source.color;
+                    const bool hasFaceMaterial = source.frontKind != SurfaceKind::Plain
+                        && (normal == source.frontNormal || (source.useFrontMaterialOnBack && normal == -source.frontNormal));
+                    const bool isTop = axis == 1 && positive && source.topKind != SurfaceKind::Plain;
+                    const SurfaceKind kind = hasFaceMaterial ? source.frontKind : (isTop ? source.topKind : source.kind);
                     for (const Rect& face : exposed)
                     {
-                        const auto base = static_cast<unsigned int>(vertices.size() / 9);
+                        const auto base = static_cast<unsigned int>(vertices.size() / Mesh::VertexFloatCount);
                         const auto append = [&](float x, float y)
                         {
                             glm::vec3 point{ 0.0f };
                             point[axis] = plane;
                             point[u] = x;
                             point[v] = y;
+                            glm::vec2 faceUv{ -1.0f };
+                            if (hasFaceMaterial && axis == 1)
+                            {
+                                const glm::vec3 offset = point - source.center;
+                                faceUv = { 0.5f + offset.x / source.size.x,
+                                    0.5f + normal.y * offset.z / source.size.z };
+                            }
+                            else if (hasFaceMaterial)
+                            {
+                                // 잘려서 여러 사각형으로 나뉘어도 원래 정면 크기를 기준으로 UV를 계산한다.
+                                const glm::vec3 tangent = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), normal);
+                                const glm::vec3 offset = point - source.center;
+                                const float width = axis == 0 ? source.size.z : source.size.x;
+                                const float u = (0.5f + glm::dot(offset, tangent) / width) * source.frontPanelCount;
+                                faceUv = { u, 0.5f - offset.y / source.size.y };
+                            }
                             vertices.insert(vertices.end(), { point.x, point.y, point.z,
-                                color.r, color.g, color.b, normal.x, normal.y, normal.z });
+                                color.r, color.g, color.b, normal.x, normal.y, normal.z,
+                                static_cast<float>(kind), faceUv.x, faceUv.y });
                         };
                         append(face.left, face.bottom);
                         append(face.right, face.bottom);

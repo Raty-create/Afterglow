@@ -135,6 +135,11 @@ namespace ag
         if (m_escaped || m_caught)
             return;
 
+#if defined(_DEBUG)
+        if (input.WasKeyPressed(GLFW_KEY_B))
+            m_debugIgnoreLantern = !m_debugIgnoreLantern;
+#endif
+
         if (m_readingNote)
         {
             if (input.WasKeyPressed(GLFW_KEY_F) || input.WasKeyPressed(GLFW_KEY_ESCAPE))
@@ -155,7 +160,12 @@ namespace ag
 
         m_lantern.Update(deltaSeconds);
         const auto& camera = m_player.ViewCamera();
-        m_caught = m_monster.Update(deltaSeconds, m_level, m_lantern,
+        auto lightForMonster = m_lantern.Light();
+#if defined(_DEBUG)
+        if (m_debugIgnoreLantern)
+            lightForMonster = {};
+#endif
+        m_caught = m_monster.Update(deltaSeconds, m_level, lightForMonster,
             m_player.FeetPosition(), camera.Position(), camera.Forward());
     }
 
