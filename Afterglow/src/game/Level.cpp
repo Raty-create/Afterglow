@@ -42,10 +42,12 @@ namespace ag
         const RoomDesc ComputingRoom{ { -5.0f, 31.5f }, { 7.0f, 9.0f }, ResearchWallHeight, { 0.45f, 0.48f, 0.54f } };
         const RoomDesc Workshop{ { -5.0f, 40.5f }, { 7.0f, 9.0f }, ResearchWallHeight, { 0.50f, 0.47f, 0.40f } };
         const RoomDesc DiningRoom{ { 22.0f, -7.0f }, { 10.0f, 20.0f }, 3.0f, { 0.58f, 0.59f, 0.49f } };
-        const RoomDesc ExhibitionRoom{ { -14.0f, -12.5f }, { 12.0f, 15.0f }, 3.0f, { 0.58f, 0.54f, 0.47f } };
+        const RoomDesc ExhibitionRoom{ { -14.0f, -12.5f }, { 12.0f, 15.0f }, 3.0f, { 0.58f, 0.54f, 0.47f },
+            0.0f, {}, FootstepSurface::Stone };
         const RoomDesc Kitchen{ { 19.0f, 7.75f }, { 10.0f, 9.5f }, 3.0f, { 0.50f, 0.56f, 0.55f } };
         const RoomDesc MainLobby{ { FrontDoorX, (FrontDoorZ + LobbyNorth) * 0.5f },
-            { LobbyEast - LobbyWest, LobbyNorth - FrontDoorZ }, LobbyHeight, { 0.62f, 0.61f, 0.55f }, LobbyFloorY };
+            { LobbyEast - LobbyWest, LobbyNorth - FrontDoorZ }, LobbyHeight, { 0.62f, 0.61f, 0.55f },
+            LobbyFloorY, {}, FootstepSurface::Stone };
         constexpr RoomMaterials ConnectorMaterials{ SurfaceKind::ConnectorFloor, SurfaceKind::ConnectorWall, SurfaceKind::ConnectorCeiling };
         const RoomDesc LobbyLink{ { 5.5f, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f }, 0.0f, ConnectorMaterials };
         const RoomDesc MainHallLink{ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, LobbyLink.wallColor, 0.0f, ConnectorMaterials };
@@ -378,7 +380,6 @@ namespace ag
 
         // 연구실과 장비실 양쪽에 문을 두어 주 복도와 서비스 복도를 연결한다.
         // 서쪽 기록실과 준비실은 주 복도에서 들어가는 지원 공간이다.
-        constexpr float wallHeight = ResearchWallHeight;
         constexpr float doorHeight = 2.3f;
         constexpr float labDoorWidth = 2.0f;
         constexpr float supportDoorWidth = 1.6f;
@@ -618,13 +619,14 @@ namespace ag
         }
     }
 
-    void Level::AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind)
+    void Level::AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind,
+        FootstepSurface footstepSurface)
     {
         const glm::vec2 center = (min + max) * 0.5f;
         const glm::vec2 size = max - min;
         m_surfaces.push_back({ { center.x, y - WallThickness * 0.5f, center.y },
             { size.x, WallThickness, size.y }, color, kind });
-        m_walkSurfaces.push_back({ min, max, y, y });
+        m_walkSurfaces.push_back({ min, max, y, y, footstepSurface });
     }
 
     void Level::AddLobbyWing()
@@ -682,9 +684,12 @@ namespace ag
         constexpr float stairBaseZ = -20.5f;
         constexpr float rearEdge = LobbyBalconyRearZ;
         // 2층 난간 통로는 ㄷ자이고, 중앙에서 1층 바닥이 내려다보인다.
-        AddFloor({ LobbyWest, stairTopZ }, { LobbyEast, LobbyNorth }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
-        AddFloor({ LobbyWest, rearEdge }, { westEdge, stairTopZ }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
-        AddFloor({ eastEdge, rearEdge }, { LobbyEast, stairTopZ }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
+        AddFloor({ LobbyWest, stairTopZ }, { LobbyEast, LobbyNorth }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
+        AddFloor({ LobbyWest, rearEdge }, { westEdge, stairTopZ }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
+        AddFloor({ eastEdge, rearEdge }, { LobbyEast, stairTopZ }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
         const auto addRail = [&](float x0, float z0, float x1, float z1, float y)
         {
             const glm::vec3 center{ (x0 + x1) * 0.5f, y + 0.5f, (z0 + z1) * 0.5f };
@@ -704,7 +709,8 @@ namespace ag
         constexpr int stairCount = 26;
         constexpr float stairLength = stairTopZ - stairBaseZ;
         constexpr float treadDepth = stairLength / stairCount;
-        m_walkSurfaces.push_back({ { stairWest, stairBaseZ }, { stairEast, stairTopZ }, LobbyFloorY, balconyY });
+        m_walkSurfaces.push_back({ { stairWest, stairBaseZ }, { stairEast, stairTopZ },
+            LobbyFloorY, balconyY, FootstepSurface::Stone });
         for (int i = 0; i < stairCount; ++i)
         {
             const float z0 = stairBaseZ + i * treadDepth;
@@ -726,7 +732,7 @@ namespace ag
 
         const float halfDoor = FrontDoorWidth * 0.5f;
         AddFloor({ FrontDoorX - halfDoor, FrontDoorZ - 1.0f },
-                 { FrontDoorX + halfDoor, FrontDoorZ }, LobbyFloorY, stone);
+            { FrontDoorX + halfDoor, FrontDoorZ }, LobbyFloorY, stone, SurfaceKind::Plain, FootstepSurface::Stone);
         const glm::vec3 doorFrame{ 0.37f, 0.42f, 0.40f };
         for (const float side : { -1.0f, 1.0f })
         {
@@ -851,7 +857,8 @@ namespace ag
         if (hasRoomWeathering)
             seams.heights = { room.floorY, room.floorY + room.height };
 
-        AddFloor(room.center - room.size * 0.5f, room.center + room.size * 0.5f, room.floorY, FloorColor, room.materials.floor);
+        AddFloor(room.center - room.size * 0.5f, room.center + room.size * 0.5f, room.floorY,
+            FloorColor, room.materials.floor, room.footstepSurface);
         m_surfaces.push_back({ { room.center.x, room.floorY + room.height + halfThickness, room.center.y },
             { room.size.x, WallThickness, room.size.y }, CeilingColor, room.materials.ceiling });
 
@@ -973,28 +980,6 @@ namespace ag
         }
     }
 
-    bool Level::TryGetFloor(glm::vec2 position, float currentY, float& floorY) const
-    {
-        constexpr float maxStepHeight = 0.23f;
-        bool found = false;
-        for (const auto& surface : m_walkSurfaces)
-        {
-            if (position.x < surface.min.x || position.x > surface.max.x
-                || position.y < surface.min.y || position.y > surface.max.y)
-                continue;
-            const float t = (position.y - surface.min.y) / (surface.max.y - surface.min.y);
-            const float y = glm::mix(surface.southY, surface.northY, t);
-            const float distance = std::abs(y - currentY);
-            // 계단 첫 단과 아래층 바닥이 겹치면 오를 수 있는 높은 쪽을 택한다.
-            if (distance < maxStepHeight && (!found || y > floorY))
-            {
-                floorY = y;
-                found = true;
-            }
-        }
-        return found;
-    }
-
     glm::vec3 Level::ExitDoorCenter() const
     {
         return { FrontDoorX, LobbyFloorY + (FrontDoorHeight - 0.1f) * 0.5f, FrontDoorZ };
@@ -1035,64 +1020,5 @@ namespace ag
             && std::abs(feet.y - LobbyFloorY) < 0.05f
             && std::abs(feet.x - FrontDoorX) < FrontDoorWidth * 0.5f
             && feet.z < FrontDoorZ - 0.25f;
-    }
-
-    bool Level::BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const
-    {
-        const glm::vec3 direction = to - from;
-        constexpr float epsilon = 0.0001f;
-        const auto blocks = [&](const Wall& box)
-        {
-            const glm::vec3 min = box.center - box.size * 0.5f;
-            const glm::vec3 max = box.center + box.size * 0.5f;
-            float enter = 0.0f;
-            float exit = 1.0f;
-
-            for (int axis = 0; axis < 3; ++axis)
-            {
-                if (std::abs(direction[axis]) < epsilon)
-                {
-                    if (from[axis] < min[axis] || from[axis] > max[axis])
-                        return false;
-                    continue;
-                }
-
-                float a = (min[axis] - from[axis]) / direction[axis];
-                float b = (max[axis] - from[axis]) / direction[axis];
-                if (a > b)
-                    std::swap(a, b);
-
-                enter = std::max(enter, a);
-                exit = std::min(exit, b);
-                if (enter >= exit)
-                    return false;
-            }
-
-            return exit > epsilon && enter < 1.0f - epsilon;
-        };
-
-        const auto panels = ExitDoorPanels();
-
-        return std::any_of(m_walls.begin(), m_walls.end(), blocks)
-            || std::any_of(m_fixtures.begin(), m_fixtures.end(), blocks)
-            || std::any_of(m_surfaces.begin(), m_surfaces.end(), blocks)
-            || std::any_of(panels.begin(), panels.end(), blocks);
-    }
-
-    bool Level::IntersectsWall(const glm::vec3& center, const glm::vec3& halfSize) const
-    {
-        const auto overlaps = [&](const Wall& obstacle)
-        {
-            const glm::vec3 distance = glm::abs(center - obstacle.center);
-            const glm::vec3 reach = halfSize + obstacle.size * 0.5f;
-            return distance.x < reach.x && distance.y < reach.y && distance.z < reach.z;
-        };
-
-        const auto panels = ExitDoorPanels();
-
-        return std::any_of(m_walls.begin(), m_walls.end(), overlaps)
-            || std::any_of(m_fixtures.begin(), m_fixtures.end(), overlaps)
-            || std::any_of(m_collisionOnly.begin(), m_collisionOnly.end(), overlaps)
-            || std::any_of(panels.begin(), panels.end(), overlaps);
     }
 }

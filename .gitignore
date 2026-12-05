@@ -1,50 +1,50 @@
-# Prerequisites
+# 의존성 파일
 *.d
 
-# Compiled Object files
+# 컴파일된 오브젝트 파일
 *.slo
 *.lo
 *.o
 *.obj
 !/Afterglow/assets/models/monster.obj
 
-# Precompiled Headers
+# 미리 컴파일된 헤더
 *.gch
 *.pch
 
-# Linker files
+# 링커 파일
 *.ilk
 
-# Debugger Files
+# 디버거 파일
 *.pdb
 
-# Compiled Dynamic libraries
+# 컴파일된 동적 라이브러리
 *.so
 *.dylib
 *.dll
 *.so.*
 
-# Fortran module files
+# Fortran 모듈 파일
 *.mod
 *.smod
 
-# Compiled Static libraries
+# 컴파일된 정적 라이브러리
 *.lai
 *.la
 *.a
 *.lib
 
-# Executables
+# 실행 파일
 *.exe
 *.out
 *.app
 
-# Build directories
+# 빌드 폴더
 build/
 Build/
 build-*/
 
-# CMake generated files
+# CMake 생성 파일
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
@@ -52,23 +52,23 @@ Makefile
 install_manifest.txt
 compile_commands.json
 
-# Temporary files
+# 임시 파일
 *.tmp
 *.log
 *.bak
 *.swp
 
-# vcpkg
+# vcpkg 설치 파일
 vcpkg_installed/
 
-# debug information files
+# 디버그 정보 파일
 *.dwo
 
-# test output & cache
+# 테스트 출력 및 캐시
 Testing/
 .cache/
 
-# Visual Studio
+# Visual Studio 로컬 파일과 빌드 출력
 .vs/
 *.user
 *.suo

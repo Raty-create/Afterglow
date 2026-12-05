@@ -22,9 +22,6 @@ namespace ag
 		// 기본 모니터 가져오기
 		GLFWmonitor* monitor = glfwGetPrimaryMonitor();
 
-		// 모니터의 현재 비디오 모드(해상도 및 주사율) 정보 얻기
-		const GLFWvidmode* mode = glfwGetVideoMode(monitor);
-
 		// 창 생성
 		m_handle = glfwCreateWindow(width, height, title, monitor, nullptr);
 		if (!m_handle)
@@ -55,7 +52,7 @@ namespace ag
 				auto* window = static_cast<Window*>(glfwGetWindowUserPointer(handle));
 				window->m_hasCursorSample = false;
 			});
-		glfwSetKeyCallback(m_handle, [](GLFWwindow* handle, int key, int scancode, int action, int mods)
+		glfwSetKeyCallback(m_handle, [](GLFWwindow* handle, int key, int, int action, int)
 			{
 				auto* window = static_cast<Window*>(glfwGetWindowUserPointer(handle));
 				if (!window->m_input)
@@ -66,7 +63,7 @@ namespace ag
 				else if (action == GLFW_RELEASE)
 					window->m_input->OnKeyUp(key);
 			});
-		glfwSetScrollCallback(m_handle, [](GLFWwindow* handle, double xoffset, double yoffset)
+		glfwSetScrollCallback(m_handle, [](GLFWwindow* handle, double, double yoffset)
 			{
 				auto* window = static_cast<Window*>(glfwGetWindowUserPointer(handle));
 				if (window->m_input)
