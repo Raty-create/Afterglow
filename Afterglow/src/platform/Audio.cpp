@@ -97,6 +97,7 @@ namespace ag
             return;
         }
 
+        LoadTrack(m_titleAmbience, "assets/audio/afterglow-title-ambience.wav");
         LoadTrack(m_ambience, "assets/audio/afterglow-ambience.wav");
         LoadTrack(m_escape, "assets/audio/escape.wav", m_effects);
         constexpr const char* footstepPaths[FootstepSurfaceCount][2] = {
@@ -139,6 +140,12 @@ namespace ag
             track.voice->Stop();
             track.voice->FlushSourceBuffers();
         }
+    }
+
+    void Audio::PlayTitleAmbience()
+    {
+        Stop();
+        Play(m_titleAmbience, true);
     }
 
     void Audio::PlayAmbience()
@@ -187,6 +194,7 @@ namespace ag
 
     void Audio::Stop()
     {
+        StopTrack(m_titleAmbience);
         StopTrack(m_ambience);
         StopTrack(m_escape);
         StopFootsteps();
@@ -194,6 +202,8 @@ namespace ag
 
     void Audio::SetMusicVolume(float volume)
     {
+        if (m_titleAmbience.voice)
+            m_titleAmbience.voice->SetVolume(volume);
         if (m_ambience.voice)
             m_ambience.voice->SetVolume(volume);
     }
@@ -212,6 +222,7 @@ namespace ag
                 track.voice->DestroyVoice();
             track = {};
         };
+        releaseTrack(m_titleAmbience);
         releaseTrack(m_ambience);
         releaseTrack(m_escape);
         for (auto& variants : m_footsteps)

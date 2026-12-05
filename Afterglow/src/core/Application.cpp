@@ -50,6 +50,7 @@ namespace ag
             return false;
 
         m_audio.Initialize();
+        m_audio.PlayTitleAmbience();
         m_time.Reset();
         m_screen = ScreenState::Title;
         m_running = true;
@@ -262,7 +263,7 @@ namespace ag
         else if (target == ScreenState::Title)
         {
             m_window->ReleaseCursor();
-            m_audio.Stop();
+            m_audio.PlayTitleAmbience();
         }
 
         m_screen = target;

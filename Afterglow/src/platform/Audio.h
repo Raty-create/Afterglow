@@ -25,6 +25,7 @@ namespace ag
 
         void Initialize();
         void Shutdown();
+        void PlayTitleAmbience();
         void PlayAmbience();
         void PlayEscape();
         void PlayFootstep(const Footstep& footstep);
@@ -47,6 +48,7 @@ namespace ag
         IXAudio2* m_engine = nullptr;
         IXAudio2MasteringVoice* m_output = nullptr;
         IXAudio2SubmixVoice* m_effects = nullptr;
+        Track m_titleAmbience;
         Track m_ambience;
         Track m_escape;
         static constexpr std::size_t FootstepSurfaceCount = static_cast<std::size_t>(FootstepSurface::Count);
