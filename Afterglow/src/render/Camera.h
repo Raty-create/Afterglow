@@ -10,6 +10,7 @@ namespace ag
     public:
         void SetPosition(const glm::vec3& position) { m_position = position; }
         const glm::vec3& Position() const { return m_position; }
+        void LookAt(const glm::vec3& target);
 
         // 마우스 이동을 각도(도)로 변환한 값을 받는다.
         void AddLook(float deltaXDeg, float deltaYDeg);

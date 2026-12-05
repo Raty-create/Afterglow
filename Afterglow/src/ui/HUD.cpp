@@ -67,7 +67,7 @@ namespace ag
         }
 
         m_shader.Use();
-        m_shader.SetInt("uUseTexture", 0);
+        m_shader.SetInt("uTextureMode", 0);
         m_shader.SetFloat("uFillRightPx", 0.0f);
         glBindVertexArray(m_vao);
         glBindBuffer(GL_ARRAY_BUFFER, m_vbo);

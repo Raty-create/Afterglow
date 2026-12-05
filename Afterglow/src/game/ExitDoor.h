@@ -8,9 +8,11 @@ namespace ag
     class ExitDoor
     {
     public:
-        
+        void Open() { m_open = true; }
+        void Reset() { m_open = false; }
+        bool IsOpen() const { return m_open; }
 
     private:
-        
+        bool m_open = false;
     };
 }

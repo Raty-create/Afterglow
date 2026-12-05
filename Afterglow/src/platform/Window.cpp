@@ -72,6 +72,12 @@ namespace ag
 				if (window->m_input)
 					window->m_input->OnMouseWheel(static_cast<float>(yoffset));
 			});
+		glfwSetMouseButtonCallback(m_handle, [](GLFWwindow* handle, int button, int action, int)
+			{
+				auto* window = static_cast<Window*>(glfwGetWindowUserPointer(handle));
+				if (window->m_input)
+					window->m_input->OnMouseButton(button, action == GLFW_PRESS, window->CursorNdc());
+			});
 
 		return true;
 	}
@@ -96,6 +102,25 @@ namespace ag
 	{
 		glfwSetInputMode(m_handle, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 		m_hasCursorSample = false;
+	}
+
+	void Window::ReleaseCursor()
+	{
+		glfwSetInputMode(m_handle, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+		m_hasCursorSample = false;
+	}
+
+	glm::vec2 Window::CursorNdc() const
+	{
+		int width, height;
+		glfwGetWindowSize(m_handle, &width, &height);
+		if (width <= 0 || height <= 0)
+			return glm::vec2(2.0f);
+
+		double x, y;
+		glfwGetCursorPos(m_handle, &x, &y);
+		return { static_cast<float>(2.0 * x / width - 1.0),
+		         static_cast<float>(1.0 - 2.0 * y / height) };
 	}
 
 	bool Window::PumpMessages()

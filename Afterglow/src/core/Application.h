@@ -4,6 +4,9 @@
 #include "core/Time.h"
 #include "platform/Input.h"
 
+#include <cstddef>
+#include <optional>
+
 namespace ag
 {
     class Window;
@@ -28,8 +31,18 @@ namespace ag
         void SetScreen(ScreenState next) { m_screen = next; }
 
     private:
+        enum class ScreenTransition { None, FadeOut, FadeIn };
+
         void Update(float deltaSeconds);
+        void UpdateTitleMenu();
+        void UpdateSettings();
+        void UpdateGameOver(float deltaSeconds);
+        void UpdateScreenTransition(float deltaSeconds);
+        void BeginFadeOut(ScreenState target);
+        void SwitchScreenWithFadeIn(ScreenState target);
         void Render();
+        void RenderTitle();
+        void RenderScreenFade();
 
         Window*         m_window  = nullptr;
         Renderer*       m_renderer = nullptr;
@@ -40,6 +53,18 @@ namespace ag
         Input           m_input;
         Time            m_time;
         ScreenState     m_screen  = ScreenState::Title;
+        ScreenTransition m_screenTransition = ScreenTransition::None;
+        ScreenState     m_transitionTarget = ScreenState::Playing;
+        float           m_transitionSeconds = 0.0f;
+        std::optional<float> m_caughtSeconds;
+        float           m_gameOverFadeSeconds = 0.0f;
+        float           m_escapeLogoHoldSeconds = 0.0f;
+        std::size_t     m_sensitivityIndex = 0;
         bool            m_running = false;
+
+#if defined(_DEBUG)
+        // 렌더링에서만 사용하는 개발용 토글이다.
+        bool m_debugUnlit = false;
+#endif
     };
 }

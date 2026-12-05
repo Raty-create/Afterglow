@@ -43,13 +43,16 @@ namespace ag
         m_wheelDelta += delta;
     }
 
-    void Input::OnMouseButton(int button, bool down)
+    void Input::OnMouseButton(int button, bool down, const glm::vec2& cursorNdc)
     {
         if (button < 0 || button >= MouseButtons)
             return;
 
         if (down && !m_mouseDown[button])
+        {
             m_mousePressed[button] = true;
+            m_mousePressPosition[button] = cursorNdc;
+        }
         m_mouseDown[button] = down;
     }
 
@@ -79,5 +82,12 @@ namespace ag
         if (button < 0 || button >= MouseButtons)
             return false;
         return m_mousePressed[button];
+    }
+
+    std::optional<glm::vec2> Input::MousePressPosition(int button) const
+    {
+        if (!WasMouseButtonPressed(button))
+            return std::nullopt;
+        return m_mousePressPosition[button];
     }
 }

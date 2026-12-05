@@ -14,6 +14,8 @@ namespace ag
         bool ShouldClose() const;
         bool PumpMessages();
         void CaptureCursor();
+        void ReleaseCursor();
+        glm::vec2 CursorNdc() const;
         void SwapBuffers();
 
         int Width() const { return m_width; }

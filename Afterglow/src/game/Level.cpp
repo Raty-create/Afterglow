@@ -13,6 +13,7 @@ namespace ag
         constexpr float FrontDoorX = 4.5f;
         constexpr float FrontDoorZ = -25.0f;
         constexpr float FrontDoorWidth = 4.0f;
+        constexpr float FrontDoorHeight = 3.15f;
         const glm::vec3 FloorColor{ 0.24f, 0.28f, 0.30f };
         const glm::vec3 CeilingColor{ 0.68f, 0.70f, 0.69f };
 
@@ -36,6 +37,7 @@ namespace ag
         m_fixtures.clear();
         m_collisionOnly.clear();
         m_walkSurfaces.clear();
+        m_corridors.clear();
 
         // 연구실과 장비실 양쪽에 문을 두어 주 복도와 서비스 복도를 연결한다.
         // 서쪽 기록실과 준비실은 주 복도에서 들어가는 지원 공간이다.
@@ -59,7 +61,7 @@ namespace ag
         constexpr float eastConnectorOffset = 1.5f;
 
         AddRoom(startRoom, { { WallSide::North, 0.0f, labDoorWidth, doorHeight } });
-        AddRoom(mainHall, {
+        AddCorridor(mainHall, {
             { WallSide::South, 0.0f, labDoorWidth, doorHeight },
             { WallSide::East, 4.0f - mainHall.center.y, 1.4f, doorHeight },
             { WallSide::East, lab.center.y - mainHall.center.y, labDoorWidth, doorHeight },
@@ -71,7 +73,7 @@ namespace ag
             { WallSide::West, computing.center.y - mainHall.center.y, supportDoorWidth, doorHeight },
             { WallSide::West, workshop.center.y - mainHall.center.y, supportDoorWidth, doorHeight }
         });
-        AddRoom(serviceHall, {
+        AddCorridor(serviceHall, {
             { WallSide::West, lab.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::West, equipment.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
             { WallSide::West, optics.center.y - serviceHall.center.y, labDoorWidth, doorHeight },
@@ -200,6 +202,13 @@ namespace ag
 
         m_leverPositions[1] = LeverOnNorthWall(lab, 3.8f);
         m_leverPositions[2] = LeverOnNorthWall(utilities, 8.6f);
+
+        m_notePositions = { {
+            { -1.90f, 0.98f, -1.30f },    // 시작방 작업대
+            { -4.80f, 0.98f, 13.65f },    // 기록실 책상
+            { 17.30f, 0.98f, 26.38f }     // 계측실 작업대
+        } };
+
         AddLobbyWing();
     }
 
@@ -222,7 +231,6 @@ namespace ag
         constexpr float lobbyNorth = -3.0f;
         constexpr float lobbyCenterZ = (FrontDoorZ + lobbyNorth) * 0.5f;
         constexpr float lobbyHeight = 8.75f;
-        constexpr float frontDoorHeight = 3.15f;
         constexpr float linkX = 5.5f;
         constexpr float diningKitchenDoorX = 19.75f;
         const glm::vec3 stone{ 0.42f, 0.44f, 0.43f };
@@ -232,7 +240,7 @@ namespace ag
         // 1층 정문과 2층 출입구를 하나의 높은 로비 벽에 뚫는다.
         AddRoom({ { FrontDoorX, lobbyCenterZ }, { lobbyEast - lobbyWest, lobbyNorth - FrontDoorZ },
                   lobbyHeight, { 0.62f, 0.61f, 0.55f }, LobbyFloorY }, {
-            { WallSide::South, 0.0f, FrontDoorWidth, frontDoorHeight },
+            { WallSide::South, 0.0f, FrontDoorWidth, FrontDoorHeight },
             { WallSide::North, linkX - FrontDoorX, 2.4f, doorHeight, balconyHeight },
             { WallSide::West, 2.0f, 2.4f, doorHeight, balconyHeight },
             { WallSide::East, 3.0f, 2.0f, doorHeight, balconyHeight }
@@ -250,11 +258,11 @@ namespace ag
             { WallSide::West, 0.75f, 1.8f, doorHeight }
         });
         // 시작 방 옆을 지나 기존 주 복도와 이어지는 ㄱ자 연결로.
-        AddRoom({ { linkX, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
+        AddCorridor({ { linkX, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
             { WallSide::South, 0.0f, 2.4f, doorHeight },
             { WallSide::North, 0.0f, 2.0f, doorHeight }
         });
-        AddRoom({ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
+        AddCorridor({ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, { 0.48f, 0.53f, 0.52f } }, {
             { WallSide::West, 0.0f, 1.4f, doorHeight },
             { WallSide::South, 1.0f, 2.0f, doorHeight }
         });
@@ -316,15 +324,12 @@ namespace ag
         for (const float side : { -1.0f, 1.0f })
         {
             const float x = FrontDoorX + side * (halfDoor - 0.12f);
-            m_fixtures.push_back({ { x, LobbyFloorY + frontDoorHeight * 0.5f, FrontDoorZ },
-                                   { 0.20f, frontDoorHeight, 0.24f }, doorFrame });
-            // 바깥으로 열린 양개문 사이로 걸어 나갈 수 있다.
-            m_fixtures.push_back({ { x, LobbyFloorY + (frontDoorHeight - 0.1f) * 0.5f, FrontDoorZ - 0.53f },
-                                   { 0.08f, frontDoorHeight - 0.1f, 0.98f }, doorFrame });
+            m_fixtures.push_back({ { x, LobbyFloorY + FrontDoorHeight * 0.5f, FrontDoorZ },
+                                   { 0.20f, FrontDoorHeight, 0.24f }, doorFrame });
         }
-        m_surfaces.push_back({ { FrontDoorX, LobbyFloorY + frontDoorHeight + 0.07f, FrontDoorZ + 0.10f },
+        m_surfaces.push_back({ { FrontDoorX, LobbyFloorY + FrontDoorHeight + 0.07f, FrontDoorZ + 0.10f },
                                { FrontDoorWidth - 0.20f, 0.15f, 0.15f }, doorFrame });
-        m_surfaces.push_back({ { FrontDoorX, LobbyFloorY + frontDoorHeight + 0.25f, FrontDoorZ + 0.035f },
+        m_surfaces.push_back({ { FrontDoorX, LobbyFloorY + FrontDoorHeight + 0.25f, FrontDoorZ + 0.035f },
                                { 0.95f, 0.17f, 0.07f }, { 0.34f, 0.63f, 0.46f } });
 
         const glm::vec3 cabinet{ 0.44f, 0.43f, 0.37f };
@@ -361,6 +366,24 @@ namespace ag
                 m_fixtures.push_back({ { x, 0.4f, z }, { 2.2f, 0.8f, 1.3f }, cabinet });
         m_fixtures.push_back({ { 22.8f, 0.52f, 7.1f }, { 1.0f, 1.04f, 6.0f }, rail });
         m_fixtures.push_back({ { 19.0f, 0.52f, 5.1f }, { 2.4f, 1.04f, 0.95f }, rail });
+    }
+
+    void Level::AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)
+    {
+        AddRoom(room, doors);
+        m_corridors.push_back(room);
+    }
+
+    const RoomDesc* Level::CorridorAt(const glm::vec3& feet) const
+    {
+        for (const RoomDesc& corridor : m_corridors)
+        {
+            const glm::vec2 offset = glm::abs(glm::vec2(feet.x, feet.z) - corridor.center);
+            const glm::vec2 half = corridor.size * 0.5f;
+            if (std::abs(feet.y - corridor.floorY) < 0.1f && offset.x <= half.x && offset.y <= half.y)
+                return &corridor;
+        }
+        return nullptr;
     }
 
     void Level::AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors)
@@ -466,9 +489,44 @@ namespace ag
         return found;
     }
 
+    glm::vec3 Level::ExitDoorCenter() const
+    {
+        return { FrontDoorX, LobbyFloorY + (FrontDoorHeight - 0.1f) * 0.5f, FrontDoorZ };
+    }
+
+    std::array<Wall, 2> Level::ExitDoorPanels() const
+    {
+        constexpr float halfWidth = FrontDoorWidth * 0.5f;
+        constexpr float panelHeight = FrontDoorHeight - 0.1f;
+        const glm::vec3 center = ExitDoorCenter();
+        const glm::vec3 color{ 0.37f, 0.42f, 0.40f };
+
+        std::array<Wall, 2> panels{};
+        for (std::size_t i = 0; i < panels.size(); ++i)
+        {
+            const float side = i == 0 ? -1.0f : 1.0f;
+            if (m_exitDoor.IsOpen())
+            {
+                panels[i] = {
+                    center + glm::vec3(side * (halfWidth - 0.12f), 0.0f, -0.53f),
+                    { 0.08f, panelHeight, 0.98f }, color
+                };
+            }
+            else
+            {
+                panels[i] = {
+                    center + glm::vec3(side * (halfWidth * 0.5f - 0.06f), 0.0f, 0.14f),
+                    { halfWidth - 0.14f, panelHeight, 0.08f }, color
+                };
+            }
+        }
+        return panels;
+    }
+
     bool Level::ReachedExit(const glm::vec3& feet) const
     {
-        return std::abs(feet.y - LobbyFloorY) < 0.05f
+        return m_exitDoor.IsOpen()
+            && std::abs(feet.y - LobbyFloorY) < 0.05f
             && std::abs(feet.x - FrontDoorX) < FrontDoorWidth * 0.5f
             && feet.z < FrontDoorZ - 0.25f;
     }
@@ -507,9 +565,12 @@ namespace ag
             return exit > epsilon && enter < 1.0f - epsilon;
         };
 
+        const auto panels = ExitDoorPanels();
+
         return std::any_of(m_walls.begin(), m_walls.end(), blocks)
             || std::any_of(m_fixtures.begin(), m_fixtures.end(), blocks)
-            || std::any_of(m_surfaces.begin(), m_surfaces.end(), blocks);
+            || std::any_of(m_surfaces.begin(), m_surfaces.end(), blocks)
+            || std::any_of(panels.begin(), panels.end(), blocks);
     }
 
     bool Level::IntersectsWall(const glm::vec3& center, const glm::vec3& halfSize) const
@@ -520,8 +581,12 @@ namespace ag
             const glm::vec3 reach = halfSize + obstacle.size * 0.5f;
             return distance.x < reach.x && distance.y < reach.y && distance.z < reach.z;
         };
+
+        const auto panels = ExitDoorPanels();
+
         return std::any_of(m_walls.begin(), m_walls.end(), overlaps)
             || std::any_of(m_fixtures.begin(), m_fixtures.end(), overlaps)
-            || std::any_of(m_collisionOnly.begin(), m_collisionOnly.end(), overlaps);
+            || std::any_of(m_collisionOnly.begin(), m_collisionOnly.end(), overlaps)
+            || std::any_of(panels.begin(), panels.end(), overlaps);
     }
 }

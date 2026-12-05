@@ -7,6 +7,8 @@
 #include "game/Level.h"
 #include "game/Lantern.h"
 #include "game/Lever.h"
+#include "game/Note.h"
+#include "game/Monster.h"
 #include "game/Player.h"
 
 namespace ag
@@ -90,21 +92,31 @@ namespace ag
 
     void Renderer::BeginScene(const Camera& camera, const Lantern& lantern, const glm::vec3& lanternDirection)
     {
+        const auto light = lantern.Light();
+        BeginScene(camera, lanternDirection, { 1.0f, 0.92f, 0.78f }, light.range, light.intensity);
+    }
+
+    void Renderer::BeginScene(const Camera& camera, const glm::vec3& lightDirection,
+        const glm::vec3& lightColor, float lightRange, float lightIntensity)
+    {
         BeginScene(camera);
 
-        const auto light = lantern.Light();
+        m_sceneUnlit = false;
         m_sceneShader.SetInt("uUnlit", 0);
-        m_sceneShader.SetInt("uLightOn", light.intensity > 0.0f ? 1 : 0);
+        m_sceneShader.SetInt("uLightOn", lightIntensity > 0.0f ? 1 : 0);
         m_sceneShader.SetVec3("uLightPos", camera.Position());
-        m_sceneShader.SetVec3("uLightDir", lanternDirection);
-        m_sceneShader.SetVec3("uLightColor", { 1.0f, 0.92f, 0.78f });
+        m_sceneShader.SetVec3("uLightDir", lightDirection);
+        m_sceneShader.SetVec3("uLightColor", lightColor);
         m_sceneShader.SetVec3("uEyeDir", -camera.Forward());
-        m_sceneShader.SetFloat("uLightRange", light.range);
-        m_sceneShader.SetFloat("uLightIntensity", light.intensity);
+        m_sceneShader.SetFloat("uLightRange", lightRange);
+        m_sceneShader.SetFloat("uLightIntensity", lightIntensity);
+        m_sceneShader.SetFloat("uBeamOuterCos", Lantern::BeamOuterCos);
+        m_sceneShader.SetFloat("uBeamInnerCos", Lantern::BeamInnerCos);
     }
 
     void Renderer::BeginScene(const Camera& camera)
     {
+        m_sceneUnlit = true;
         glEnable(GL_DEPTH_TEST);
         m_sceneShader.Use();
 
@@ -137,6 +149,15 @@ namespace ag
         DrawMesh(m_levelMesh, glm::mat4(1.0f), glm::vec3(1.0f));
     }
 
+    void Renderer::DrawExitDoor(const Level& level)
+    {
+        for (const auto& panel : level.ExitDoorPanels())
+        {
+            const auto model = glm::scale(glm::translate(glm::mat4(1.0f), panel.center), panel.size);
+            DrawMesh(m_cube, model, panel.color);
+        }
+    }
+
     void Renderer::DrawBatteryPickup(const BatteryPickup& battery)
     {
         if (!battery.available)
@@ -160,9 +181,25 @@ namespace ag
         DrawMesh(m_cube, indicator, color);
     }
 
+    void Renderer::DrawNote(const Note& note)
+    {
+        const auto model = glm::scale(glm::translate(glm::mat4(1.0f), note.position), glm::vec3{ 0.22f, 0.008f, 0.29f });
+        DrawMesh(m_cube, model, Note::PaperColor);
+    }
+
+    void Renderer::DrawMonster(const Monster& monster)
+    {
+        const glm::vec3 halfSize = Monster::BodyHalfSize;
+        const glm::vec3 center = monster.Position() + glm::vec3(0.0f, halfSize.y, 0.0f);
+        const glm::mat4 model = glm::scale(glm::translate(glm::mat4(1.0f), center), 2.0f * halfSize);
+        m_sceneShader.SetFloat("uMinLightStrength", Monster::VisibleLightThreshold);
+        DrawMesh(m_cube, model, { 0.85f, 0.27f, 0.21f });
+        m_sceneShader.SetFloat("uMinLightStrength", 0.0f);
+    }
+
     void Renderer::DrawPlayerBody(const Player& player, const Lantern& lantern)
     {
-        const float intensity = lantern.Light().intensity;
+        const float intensity = m_sceneUnlit ? 1.0f : lantern.Light().intensity;
         if (intensity <= 0.0f)
             return;
 
@@ -177,7 +214,9 @@ namespace ag
 
         // 가까운 옷과 신발에 랜턴 빛이 은은하게 퍼지는 효과를 색으로 표현한다.
         m_sceneShader.SetInt("uUnlit", 1);
-        const glm::vec3 spill = glm::vec3(0.85f, 0.76f, 0.64f) * intensity;
+        const glm::vec3 spill = m_sceneUnlit
+            ? glm::vec3(1.0f)
+            : glm::vec3(0.85f, 0.76f, 0.64f) * intensity;
         const auto drawPart = [&](const glm::vec3& center, const glm::vec3& size, const glm::vec3& color)
             {
                 const glm::mat4 model = glm::scale(glm::translate(bodyTransform, center), size);
@@ -198,12 +237,12 @@ namespace ag
             drawPart({ x, 0.29f, 0.125f }, { 0.14f, 0.49f, 0.17f }, trousers * 0.88f);
             drawPart({ x, 0.075f, 0.02f }, { 0.16f, 0.15f, 0.27f }, boots);
         }
-        m_sceneShader.SetInt("uUnlit", 0);
+        m_sceneShader.SetInt("uUnlit", m_sceneUnlit ? 1 : 0);
     }
 
     void Renderer::DrawHeldLantern(const Lantern& lantern)
     {
-        const float intensity = lantern.Light().intensity;
+        const float intensity = m_sceneUnlit ? 1.0f : lantern.Light().intensity;
         if (intensity <= 0.0f)
             return;
 

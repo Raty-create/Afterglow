@@ -4,6 +4,16 @@
 
 namespace ag
 {
+    float Lantern::LightSettings::StrengthAt(float distance, float directionCos) const
+    {
+        if (intensity <= 0.0f || range <= 0.0f)
+            return 0.0f;
+
+        const float falloff = glm::clamp(1.0f - distance / glm::max(range, 0.0001f), 0.0f, 1.0f);
+        const float cone = glm::smoothstep(BeamOuterCos, BeamInnerCos, directionCos);
+        return falloff * falloff * cone * intensity;
+    }
+
     void Lantern::StepBrightness(int direction)
     {
         m_brightnessIndex = std::clamp(m_brightnessIndex + direction, 0, 3);

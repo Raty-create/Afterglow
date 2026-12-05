@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "game/ExitDoor.h"
 
 #include <array>
 #include <vector>
@@ -45,12 +46,18 @@ namespace ag
         bool BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const;
         bool TryGetFloor(glm::vec2 position, float currentY, float& floorY) const;
         bool ReachedExit(const glm::vec3& feet) const;
+        const RoomDesc* CorridorAt(const glm::vec3& feet) const;
         const std::vector<Wall>& Walls() const { return m_walls; }
         const std::vector<Wall>& Surfaces() const { return m_surfaces; }
         const std::vector<Wall>& Fixtures() const { return m_fixtures; }
         const glm::vec3& SpawnPosition() const { return m_spawnPosition; }
         const auto& BatteryPositions() const { return m_batteryPositions; }
         const auto& LeverPositions() const { return m_leverPositions; }
+        const auto& NotePositions() const { return m_notePositions; }
+        void OpenExit() { m_exitDoor.Open(); }
+        void ResetExit() { m_exitDoor.Reset(); }
+        glm::vec3 ExitDoorCenter() const;
+        std::array<Wall, 2> ExitDoorPanels() const;
 
     private:
         struct WalkSurface
@@ -67,11 +74,16 @@ namespace ag
         std::vector<Wall> m_fixtures;
         std::vector<Wall> m_collisionOnly;
         std::vector<WalkSurface> m_walkSurfaces;
+        std::vector<RoomDesc> m_corridors;
         glm::vec3 m_spawnPosition{ 0.0f, config::PlayerEyeHeight, -2.0f };
         std::array<glm::vec3, config::BatteryPickupCount> m_batteryPositions{};
         std::array<glm::vec3, config::LeverCount> m_leverPositions{};
+        std::array<glm::vec3, config::NoteCount> m_notePositions{};
+
+        ExitDoor m_exitDoor;
 
         void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {});
+        void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors);
         void AddLobbyWing();
         void AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color);
     };

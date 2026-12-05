@@ -9,10 +9,15 @@ namespace ag
     class Lantern
     {
     public:
+        static constexpr float BeamOuterCos = 0.55f;
+        static constexpr float BeamInnerCos = 0.94f;
+
         struct LightSettings
         {
             float intensity;
             float range;
+
+            float StrengthAt(float distance, float directionCos) const;
         };
 
         void StepBrightness(int direction);

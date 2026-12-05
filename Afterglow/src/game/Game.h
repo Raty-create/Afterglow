@@ -2,7 +2,6 @@
 
 #include "core/Config.h"
 #include "game/BatteryPickup.h"
-#include "game/ExitDoor.h"
 #include "game/Lantern.h"
 #include "game/Lever.h"
 #include "game/Level.h"
@@ -11,6 +10,7 @@
 #include "game/Player.h"
 
 #include <array>
+#include <optional>
 
 namespace ag
 {
@@ -28,6 +28,7 @@ namespace ag
 
         // 한 프레임 진행. 결과는 IsCaught()/IsEscaped() 로 확인해 화면 상태를 바꾼다.
         void Update(float deltaSeconds, const Input& input);
+        void SetMouseSensitivity(float sensitivity) { m_player.SetMouseSensitivity(sensitivity); }
 
         const ag::Level&   Level() const { return m_level; }
         const ag::Player&  Player() const { return m_player; }
@@ -35,6 +36,8 @@ namespace ag
         const ag::Lantern& Lantern() const { return m_lantern; }
         const auto& Batteries() const { return m_batteries; }
         const auto& Levers() const { return m_levers; }
+        const auto& Notes() const { return m_notes; }
+        const Note* ReadingNote() const { return m_readingNote ? &m_notes[*m_readingNote] : nullptr; }
         int SpareBatteries() const { return m_spareBatteries; }
 
         int  RaisedLeverCount() const;
@@ -56,10 +59,11 @@ namespace ag
         std::array<Lever, config::LeverCount> m_levers{};
         std::array<BatteryPickup, config::BatteryPickupCount> m_batteries{};
         std::array<Note, config::NoteCount> m_notes{};
-        ExitDoor m_exitDoor;
+        std::optional<std::size_t> m_readingNote;
 
         int  m_spareBatteries = 0;
         int  m_nextLeverIndex = 0;   // 다음에 올려야 하는 레버 번호
+        std::size_t m_puzzleVariantIndex = 0;
         bool m_escaped        = false;
         bool m_caught         = false;
     };
