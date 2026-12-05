@@ -1,5 +1,9 @@
 #pragma once
 
+#include "game/Footstep.h"
+
+#include <array>
+#include <cstddef>
 #include <vector>
 
 struct IXAudio2;
@@ -23,6 +27,8 @@ namespace ag
         void Shutdown();
         void PlayAmbience();
         void PlayEscape();
+        void PlayFootstep(const Footstep& footstep);
+        void StopFootsteps();
         void Stop();
         void SetMusicVolume(float volume);
         void SetEffectsVolume(float volume);
@@ -43,6 +49,9 @@ namespace ag
         IXAudio2SubmixVoice* m_effects = nullptr;
         Track m_ambience;
         Track m_escape;
+        static constexpr std::size_t FootstepSurfaceCount = static_cast<std::size_t>(FootstepSurface::Count);
+        std::array<std::array<Track, 2>, FootstepSurfaceCount> m_footsteps;
+        std::array<std::size_t, FootstepSurfaceCount> m_nextFootstep{};
         bool m_comInitialized = false;
     };
 }

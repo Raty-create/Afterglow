@@ -62,12 +62,12 @@ namespace ag
         m_camera.SetPosition(feet + glm::vec3(0.0f, m_eyeHeight, 0.0f));
     }
 
-    void Player::Update(float deltaSeconds, const Input& input, const Level& level)
+    std::optional<Footstep> Player::Update(float deltaSeconds, const Input& input, const Level& level)
     {
         m_camera.AddLook(input.MouseDeltaX() * m_mouseSensitivity,
                          input.MouseDeltaY() * m_mouseSensitivity);
         if (deltaSeconds <= 0.0f)
-            return;
+            return std::nullopt;
 
         const bool wantsCrouch = input.IsKeyDown(GLFW_KEY_LEFT_CONTROL) || input.IsKeyDown(GLFW_KEY_RIGHT_CONTROL);
         UpdateStance(wantsCrouch, deltaSeconds, level);
@@ -93,17 +93,20 @@ namespace ag
 
         if (glm::dot(direction, direction) == 0.0f)
         {
-            UpdateWalkSwing(0.0f, deltaSeconds);
-            return;
+            UpdateWalkSwing(0.0f, deltaSeconds, FootstepPace::Walk);
+            return std::nullopt;
         }
 
+        FootstepPace pace = FootstepPace::Walk;
         float speed = config::PlayerWalkSpeed;
         if (wantsCrouch || m_eyeHeight < config::PlayerEyeHeight)
         {
+            pace = FootstepPace::Crouch;
             speed = config::PlayerCrouchSpeed;
         }
         else if (wantsSprint && moveForward && !moveBackward)
         {
+            pace = FootstepPace::Sprint;
             speed = config::PlayerSprintSpeed;
         }
 
@@ -115,17 +118,22 @@ namespace ag
 
         const glm::vec3 previousPosition = m_camera.Position();
         glm::vec3 position = previousPosition;
+        auto surface = FootstepSurface::CoatedFloor;
         const glm::vec3 halfSize = CollisionHalfSize();
         const glm::vec3 eyeToBodyCenter{ 0.0f, halfSize.y - m_eyeHeight, 0.0f };
         const auto tryMove = [&](glm::vec3 candidate)
         {
             const float currentFloorY = position.y - m_eyeHeight;
             float nextFloorY;
-            if (!level.TryGetFloor({ candidate.x, candidate.z }, currentFloorY, nextFloorY))
+            FootstepSurface nextSurface;
+            if (!level.TryGetFloor({ candidate.x, candidate.z }, currentFloorY, nextFloorY, &nextSurface))
                 return;
             candidate.y = nextFloorY + m_eyeHeight;
             if (!level.IntersectsWall(candidate + eyeToBodyCenter, halfSize))
+            {
                 position = candidate;
+                surface = nextSurface;
+            }
         };
         for (int i = 0; i < stepCount; ++i)
         {
@@ -140,15 +148,27 @@ namespace ag
 
         m_camera.SetPosition(position);
         const glm::vec3 movement = position - previousPosition;
-        UpdateWalkSwing(glm::length(glm::vec2(movement.x, movement.z)), deltaSeconds);
+        if (UpdateWalkSwing(glm::length(glm::vec2(movement.x, movement.z)), deltaSeconds, pace))
+            return Footstep{ surface, pace };
+        return std::nullopt;
     }
 
-    void Player::UpdateWalkSwing(float distance, float deltaSeconds)
+    bool Player::UpdateWalkSwing(float distance, float deltaSeconds, FootstepPace pace)
     {
         // 충돌로 막힌 이동이나 계단의 높이 변화는 보행 주기를 진행시키지 않는다.
-        constexpr float cycleDistance = 1.8f;
+        float cycleDistance = 1.8f;
+        if (pace == FootstepPace::Sprint)
+            cycleDistance = 2.5f;
+        else if (pace == FootstepPace::Crouch)
+            cycleDistance = 1.4f;
         constexpr float fullTurn = glm::two_pi<float>();
-        m_walkPhase = std::fmod(m_walkPhase + fullTurn * distance / cycleDistance, fullTurn);
+        const float nextPhase = m_walkPhase + fullTurn * distance / cycleDistance;
+        // 양발이 번갈아 닿으므로 보행 주기의 두 지점에서 발소리를 낸다.
+        const auto contactIndex = [](float phase) {
+            return std::floor((phase + glm::half_pi<float>()) / glm::pi<float>());
+        };
+        const bool footLanded = contactIndex(nextPhase) > contactIndex(m_walkPhase);
+        m_walkPhase = std::fmod(nextPhase, fullTurn);
 
         const float stride = std::min(distance / (config::PlayerWalkSpeed * deltaSeconds), 1.0f);
         const float target = std::sin(m_walkPhase) * stride;
@@ -160,6 +180,7 @@ namespace ag
             0.028f * std::sin(2.0f * m_walkPhase) * stride
         };
         m_walkBob = glm::mix(m_walkBob, targetBob, blend);
+        return footLanded;
     }
 
     Camera Player::RenderCamera() const

@@ -42,10 +42,12 @@ namespace ag
         const RoomDesc ComputingRoom{ { -5.0f, 31.5f }, { 7.0f, 9.0f }, ResearchWallHeight, { 0.45f, 0.48f, 0.54f } };
         const RoomDesc Workshop{ { -5.0f, 40.5f }, { 7.0f, 9.0f }, ResearchWallHeight, { 0.50f, 0.47f, 0.40f } };
         const RoomDesc DiningRoom{ { 22.0f, -7.0f }, { 10.0f, 20.0f }, 3.0f, { 0.58f, 0.59f, 0.49f } };
-        const RoomDesc ExhibitionRoom{ { -14.0f, -12.5f }, { 12.0f, 15.0f }, 3.0f, { 0.58f, 0.54f, 0.47f } };
+        const RoomDesc ExhibitionRoom{ { -14.0f, -12.5f }, { 12.0f, 15.0f }, 3.0f, { 0.58f, 0.54f, 0.47f },
+            0.0f, {}, FootstepSurface::Stone };
         const RoomDesc Kitchen{ { 19.0f, 7.75f }, { 10.0f, 9.5f }, 3.0f, { 0.50f, 0.56f, 0.55f } };
         const RoomDesc MainLobby{ { FrontDoorX, (FrontDoorZ + LobbyNorth) * 0.5f },
-            { LobbyEast - LobbyWest, LobbyNorth - FrontDoorZ }, LobbyHeight, { 0.62f, 0.61f, 0.55f }, LobbyFloorY };
+            { LobbyEast - LobbyWest, LobbyNorth - FrontDoorZ }, LobbyHeight, { 0.62f, 0.61f, 0.55f },
+            LobbyFloorY, {}, FootstepSurface::Stone };
         constexpr RoomMaterials ConnectorMaterials{ SurfaceKind::ConnectorFloor, SurfaceKind::ConnectorWall, SurfaceKind::ConnectorCeiling };
         const RoomDesc LobbyLink{ { 5.5f, 0.0f }, { 4.0f, 6.0f }, 3.0f, { 0.48f, 0.53f, 0.52f }, 0.0f, ConnectorMaterials };
         const RoomDesc MainHallLink{ { 4.5f, 4.0f }, { 6.0f, 2.0f }, 3.0f, LobbyLink.wallColor, 0.0f, ConnectorMaterials };
@@ -617,13 +619,14 @@ namespace ag
         }
     }
 
-    void Level::AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind)
+    void Level::AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind,
+        FootstepSurface footstepSurface)
     {
         const glm::vec2 center = (min + max) * 0.5f;
         const glm::vec2 size = max - min;
         m_surfaces.push_back({ { center.x, y - WallThickness * 0.5f, center.y },
             { size.x, WallThickness, size.y }, color, kind });
-        m_walkSurfaces.push_back({ min, max, y, y });
+        m_walkSurfaces.push_back({ min, max, y, y, footstepSurface });
     }
 
     void Level::AddLobbyWing()
@@ -681,9 +684,12 @@ namespace ag
         constexpr float stairBaseZ = -20.5f;
         constexpr float rearEdge = LobbyBalconyRearZ;
         // 2층 난간 통로는 ㄷ자이고, 중앙에서 1층 바닥이 내려다보인다.
-        AddFloor({ LobbyWest, stairTopZ }, { LobbyEast, LobbyNorth }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
-        AddFloor({ LobbyWest, rearEdge }, { westEdge, stairTopZ }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
-        AddFloor({ eastEdge, rearEdge }, { LobbyEast, stairTopZ }, balconyY, stone, SurfaceKind::LobbyBalconyFloor);
+        AddFloor({ LobbyWest, stairTopZ }, { LobbyEast, LobbyNorth }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
+        AddFloor({ LobbyWest, rearEdge }, { westEdge, stairTopZ }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
+        AddFloor({ eastEdge, rearEdge }, { LobbyEast, stairTopZ }, balconyY, stone,
+            SurfaceKind::LobbyBalconyFloor, FootstepSurface::Stone);
         const auto addRail = [&](float x0, float z0, float x1, float z1, float y)
         {
             const glm::vec3 center{ (x0 + x1) * 0.5f, y + 0.5f, (z0 + z1) * 0.5f };
@@ -703,7 +709,8 @@ namespace ag
         constexpr int stairCount = 26;
         constexpr float stairLength = stairTopZ - stairBaseZ;
         constexpr float treadDepth = stairLength / stairCount;
-        m_walkSurfaces.push_back({ { stairWest, stairBaseZ }, { stairEast, stairTopZ }, LobbyFloorY, balconyY });
+        m_walkSurfaces.push_back({ { stairWest, stairBaseZ }, { stairEast, stairTopZ },
+            LobbyFloorY, balconyY, FootstepSurface::Stone });
         for (int i = 0; i < stairCount; ++i)
         {
             const float z0 = stairBaseZ + i * treadDepth;
@@ -725,7 +732,7 @@ namespace ag
 
         const float halfDoor = FrontDoorWidth * 0.5f;
         AddFloor({ FrontDoorX - halfDoor, FrontDoorZ - 1.0f },
-                 { FrontDoorX + halfDoor, FrontDoorZ }, LobbyFloorY, stone);
+            { FrontDoorX + halfDoor, FrontDoorZ }, LobbyFloorY, stone, SurfaceKind::Plain, FootstepSurface::Stone);
         const glm::vec3 doorFrame{ 0.37f, 0.42f, 0.40f };
         for (const float side : { -1.0f, 1.0f })
         {
@@ -850,7 +857,8 @@ namespace ag
         if (hasRoomWeathering)
             seams.heights = { room.floorY, room.floorY + room.height };
 
-        AddFloor(room.center - room.size * 0.5f, room.center + room.size * 0.5f, room.floorY, FloorColor, room.materials.floor);
+        AddFloor(room.center - room.size * 0.5f, room.center + room.size * 0.5f, room.floorY,
+            FloorColor, room.materials.floor, room.footstepSurface);
         m_surfaces.push_back({ { room.center.x, room.floorY + room.height + halfThickness, room.center.y },
             { room.size.x, WallThickness, room.size.y }, CeilingColor, room.materials.ceiling });
 

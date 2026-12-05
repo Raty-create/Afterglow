@@ -1,7 +1,10 @@
 #pragma once
 
 #include "core/Config.h"
+#include "game/Footstep.h"
 #include "render/Camera.h"
+
+#include <optional>
 
 namespace ag
 {
@@ -14,7 +17,7 @@ namespace ag
     public:
         // 스폰과 프레임 갱신
         void Reset(const glm::vec3& spawnPosition);
-        void Update(float deltaSeconds, const Input& input, const Level& level);
+        std::optional<Footstep> Update(float deltaSeconds, const Input& input, const Level& level);
 
         // 마우스 시점 조작과 게임 판정에 쓰는 기본 카메라
         void SetMouseSensitivity(float sensitivity) { m_mouseSensitivity = sensitivity; }
@@ -35,8 +38,8 @@ namespace ag
         void UpdateStance(bool wantsCrouch, float deltaSeconds, const Level& level);
         static glm::vec3 HalfSizeAtEyeHeight(float eyeHeight);
 
-        // 이동 거리에 따라 걷기 애니메이션과 카메라 흔들림을 갱신한다.
-        void UpdateWalkSwing(float distance, float deltaSeconds);
+        // 실제 이동 거리에 따라 보행 자세를 갱신하고 발이 닿는 순간을 반환한다.
+        bool UpdateWalkSwing(float distance, float deltaSeconds, FootstepPace pace);
 
         // 기본 시점, 지면에서 눈까지의 높이, 마우스 입력 설정
         Camera m_camera;

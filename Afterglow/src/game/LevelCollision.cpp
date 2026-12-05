@@ -5,7 +5,7 @@
 
 namespace ag
 {
-    bool Level::TryGetFloor(glm::vec2 position, float currentY, float& floorY) const
+    bool Level::TryGetFloor(glm::vec2 position, float currentY, float& floorY, FootstepSurface* footstepSurface) const
     {
         constexpr float maxStepHeight = 0.23f;
         bool found = false;
@@ -21,6 +21,8 @@ namespace ag
             if (distance < maxStepHeight && (!found || y > floorY))
             {
                 floorY = y;
+                if (footstepSurface)
+                    *footstepSurface = surface.footstepSurface;
                 found = true;
             }
         }

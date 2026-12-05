@@ -130,10 +130,10 @@ namespace ag
         m_caught         = false;
     }
 
-    void Game::Update(float deltaSeconds, const Input& input)
+    std::optional<Footstep> Game::Update(float deltaSeconds, const Input& input)
     {
         if (m_escaped || m_caught)
-            return;
+            return std::nullopt;
 
 #if defined(_DEBUG)
         if (input.WasKeyPressed(GLFW_KEY_B))
@@ -151,19 +151,19 @@ namespace ag
         {
             if (input.WasKeyPressed(GLFW_KEY_F) || input.WasKeyPressed(GLFW_KEY_ESCAPE))
                 m_readingNote.reset();
-            return;
+            return std::nullopt;
         }
 
         UpdateLanternInput(input);
-        m_player.Update(deltaSeconds, input, m_level);
+        const auto footstep = m_player.Update(deltaSeconds, input, m_level);
         if (m_level.ReachedExit(m_player.FeetPosition()))
         {
             m_escaped = true;
-            return;
+            return std::nullopt;
         }
         UpdateInteraction(input);
         if (m_readingNote)
-            return;
+            return footstep;
 
         m_lantern.Update(deltaSeconds);
         const auto& camera = m_player.ViewCamera();
@@ -174,6 +174,7 @@ namespace ag
 #endif
         m_caught = m_monster.Update(deltaSeconds, m_level, lightForMonster,
             m_player.FeetPosition(), camera.Position(), camera.Forward());
+        return footstep;
     }
 
     void Game::UpdateLanternInput(const Input& input)

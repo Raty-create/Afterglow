@@ -60,6 +60,9 @@
     <ClInclude Include="src\game\ExitDoor.h">
       <Filter>src\game</Filter>
     </ClInclude>
+    <ClInclude Include="src\game\Footstep.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
     <ClCompile Include="src\game\Game.cpp">
       <Filter>src\game</Filter>
     </ClCompile>

@@ -27,8 +27,8 @@ namespace ag
         bool Initialize();
         void Reset();
 
-        // 한 프레임을 진행한다. IsCaught()와 IsEscaped()로 결과를 조회한다.
-        void Update(float deltaSeconds, const Input& input);
+        // 한 프레임을 진행하고 발이 닿은 경우 발소리 정보를 반환한다.
+        std::optional<Footstep> Update(float deltaSeconds, const Input& input);
         void SetMouseSensitivity(float sensitivity) { m_player.SetMouseSensitivity(sensitivity); }
 
         // 레벨, 캐릭터, 조명 상태

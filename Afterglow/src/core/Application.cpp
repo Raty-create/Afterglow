@@ -127,6 +127,7 @@ namespace ag
                 m_screen = ScreenState::Paused;
                 m_showPauseSettings = false;
                 m_window->ReleaseCursor();
+                m_audio.StopFootsteps();
                 return;
             }
 
@@ -151,7 +152,7 @@ namespace ag
             if (m_input.WasKeyPressed(GLFW_KEY_H))
                 m_debugShowHitboxes = !m_debugShowHitboxes;
 #endif
-            m_game->Update(deltaSeconds, m_input);
+            const auto footstep = m_game->Update(deltaSeconds, m_input);
 
             if (m_game->IsEscaped())
             {
@@ -175,6 +176,8 @@ namespace ag
                 m_audio.Stop();
                 m_caughtSeconds = 0.0f;
             }
+            else if (footstep)
+                m_audio.PlayFootstep(*footstep);
         }
         else if (m_screen == ScreenState::GameOver)
         {

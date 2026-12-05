@@ -2,6 +2,7 @@
 
 #include "core/Config.h"
 #include "game/ExitDoor.h"
+#include "game/Footstep.h"
 
 #include <array>
 #include <vector>
@@ -157,6 +158,7 @@ namespace ag
         glm::vec3 wallColor{ 0.55f, 0.62f, 0.65f };
         float floorY = 0.0f;
         RoomMaterials materials{};
+        FootstepSurface footstepSurface = FootstepSurface::CoatedFloor;
     };
 
     // 북쪽: +Z, 남쪽: -Z, 동쪽: +X, 서쪽: -X
@@ -266,7 +268,7 @@ namespace ag
         // 충돌, 상호작용 차폐, 이동 가능한 바닥과 복도 조회
         bool IntersectsWall(const glm::vec3& center, const glm::vec3& halfSize) const;
         bool BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const;
-        bool TryGetFloor(glm::vec2 position, float currentY, float& floorY) const;
+        bool TryGetFloor(glm::vec2 position, float currentY, float& floorY, FootstepSurface* footstepSurface = nullptr) const;
         const RoomDesc* CorridorAt(const glm::vec3& feet) const;
 
         // 렌더링에 쓰는 구조물, 벽 이음부, 전등
@@ -301,6 +303,7 @@ namespace ag
             glm::vec2 max;
             float southY;
             float northY;
+            FootstepSurface footstepSurface = FootstepSurface::CoatedFloor;
         };
 
         // 벽과 구조물 형상. 바닥, 천장, 안내 표식은 수평 이동 충돌에서 제외한다.
@@ -331,6 +334,7 @@ namespace ag
         void AddLobbyWing();
         void AddCeilingFixture(const RoomDesc& room, float zOffset = 0.0f, SurfaceKind diffuserKind = SurfaceKind::Plain,
                                const RoomDesc* adjoiningRoom = nullptr);
-        void AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind = SurfaceKind::Plain);
+        void AddFloor(glm::vec2 min, glm::vec2 max, float y, const glm::vec3& color, SurfaceKind kind,
+                      FootstepSurface footstepSurface);
     };
 }

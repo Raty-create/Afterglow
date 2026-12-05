@@ -99,6 +99,13 @@ namespace ag
 
         LoadTrack(m_ambience, "assets/audio/afterglow-ambience.wav");
         LoadTrack(m_escape, "assets/audio/escape.wav", m_effects);
+        constexpr const char* footstepPaths[FootstepSurfaceCount][2] = {
+            { "assets/audio/player-step-lab-1.wav", "assets/audio/player-step-lab-2.wav" },
+            { "assets/audio/player-step-stone-1.wav", "assets/audio/player-step-stone-2.wav" }
+        };
+        for (std::size_t surface = 0; surface < m_footsteps.size(); ++surface)
+            for (std::size_t variant = 0; variant < m_footsteps[surface].size(); ++variant)
+                LoadTrack(m_footsteps[surface][variant], footstepPaths[surface][variant], m_effects);
     }
 
     void Audio::LoadTrack(Track& track, const char* path, IXAudio2Voice* output)
@@ -137,6 +144,7 @@ namespace ag
     void Audio::PlayAmbience()
     {
         Stop();
+        m_nextFootstep.fill(0);
         Play(m_ambience, true);
     }
 
@@ -146,10 +154,42 @@ namespace ag
         Play(m_escape, false);
     }
 
+    void Audio::PlayFootstep(const Footstep& footstep)
+    {
+        const auto surface = static_cast<std::size_t>(footstep.surface);
+        if (surface >= m_footsteps.size())
+            return;
+
+        auto& next = m_nextFootstep[surface];
+        const auto& variants = m_footsteps[surface];
+        const auto& track = variants[next];
+        next = (next + 1) % variants.size();
+        if (!track.voice)
+            return;
+
+        float gain = 0.48f;
+        if (footstep.pace == FootstepPace::Sprint)
+            gain = 0.72f;
+        else if (footstep.pace == FootstepPace::Crouch)
+            gain = 0.22f;
+
+        StopTrack(track);
+        track.voice->SetVolume(gain);
+        Play(track, false);
+    }
+
+    void Audio::StopFootsteps()
+    {
+        for (const auto& variants : m_footsteps)
+            for (const auto& track : variants)
+                StopTrack(track);
+    }
+
     void Audio::Stop()
     {
         StopTrack(m_ambience);
         StopTrack(m_escape);
+        StopFootsteps();
     }
 
     void Audio::SetMusicVolume(float volume)
@@ -174,6 +214,9 @@ namespace ag
         };
         releaseTrack(m_ambience);
         releaseTrack(m_escape);
+        for (auto& variants : m_footsteps)
+            for (auto& track : variants)
+                releaseTrack(track);
         if (m_effects)
         {
             m_effects->DestroyVoice();
