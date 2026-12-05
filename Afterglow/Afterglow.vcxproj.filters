@@ -25,6 +25,9 @@
     <Filter Include="assets">
       <UniqueIdentifier>{DE037BCB-55C4-40A0-BCFB-3260C64A78F5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="third_party">
+      <UniqueIdentifier>{E34B7D6A-7812-45C9-910D-61B3F29C5076}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp">
@@ -175,6 +178,9 @@
   <ItemGroup>
     <ClInclude Include="src\OpenGLHeaders.h">
       <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="third_party\stb_image.h">
+      <Filter>third_party</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

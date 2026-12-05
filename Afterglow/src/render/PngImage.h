@@ -4,6 +4,7 @@
 
 namespace ag
 {
+    // 디코딩한 이미지의 크기와 RGBA 픽셀 데이터
     struct PngImage
     {
         int width = 0;
