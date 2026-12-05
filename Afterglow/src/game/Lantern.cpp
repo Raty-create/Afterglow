@@ -34,7 +34,7 @@ namespace ag
 
         LightSettings light = levels[m_brightnessIndex];
         light.intensity *= m_charge;
-        light.range *= std::sqrtf(m_charge);
+        light.range *= std::sqrtf(m_charge) * config::LanternRangeMultiplier;
         return light;
     }
 

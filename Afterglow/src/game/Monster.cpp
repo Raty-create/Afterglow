@@ -148,7 +148,7 @@ namespace ag
                     m_state = State::Searching;
                     if (!m_searchArrived)
                     {
-                        const auto result = NavigateTo(*m_lastSeen, 1.8f, dt, level);
+                        const auto result = NavigateTo(*m_lastSeen, config::MonsterSearchSpeed, dt, level);
                         if (result != BtResult::Success)
                         {
                             if (result == BtResult::Failure)
@@ -169,7 +169,7 @@ namespace ag
             [&] {
                 m_state = State::Patrolling;
                 const auto& goal = PatrolPoints[m_patrolOrder[m_patrolIndex]];
-                const auto result = NavigateTo(goal, 1.4f, dt, level);
+                const auto result = NavigateTo(goal, config::MonsterPatrolSpeed, dt, level);
 
                 if (result == BtResult::Running)
                     return result;
@@ -214,7 +214,7 @@ namespace ag
 
         float yaw = m_targetYaw;
         float cycleDistance = 1.10f;
-        float gaitSpeed = 1.4f;
+        float gaitSpeed = config::MonsterPatrolSpeed;
         float armSwing = 0.25f;
         float legSwing = 0.25f;
         float upperBodyPitch = 0.0f;
@@ -230,7 +230,7 @@ namespace ag
             break;
         case State::Searching:
             cycleDistance = 1.20f;
-            gaitSpeed = 1.8f;
+            gaitSpeed = config::MonsterSearchSpeed;
             armSwing = 0.29f;
             legSwing = 0.28f;
             upperBodyPitch = glm::radians(-2.0f);
@@ -239,7 +239,7 @@ namespace ag
             break;
         case State::Chasing:
             cycleDistance = 1.55f;
-            gaitSpeed = 3.2f;
+            gaitSpeed = config::MonsterChaseSpeed;
             armSwing = 0.43f;
             legSwing = 0.39f;
             upperBodyPitch = glm::radians(8.0f);
