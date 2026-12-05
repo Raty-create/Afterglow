@@ -1,6 +1,6 @@
 #include "render/Renderer.h"
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
 
 #include "game/Game.h"
 #include "render/RendererGeometry.h"

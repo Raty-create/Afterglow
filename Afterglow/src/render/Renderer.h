@@ -59,7 +59,7 @@ namespace ag
         void DrawPlayerBody(const Player& player, const Lantern& lantern);
         void DrawHeldLantern(const Player& player, const Lantern& lantern, bool showHitboxes = false);
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         // 개발용 충돌 상자 표시
         void DrawDebugHitboxes(const Game& game);
 #endif
@@ -110,7 +110,7 @@ namespace ag
         std::map<std::string, MonsterPart> m_monsterParts;
         std::array<glm::vec3, MonsterMotionCount> m_monsterPivots{};
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         // 충돌 상자 메시와 렌더링 보조 함수
         void DrawHeldLanternHitbox(const glm::mat4& rightArm);
         void PrepareDebugHitboxes(const Level& level);

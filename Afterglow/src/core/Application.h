@@ -80,7 +80,7 @@ namespace ag
         std::optional<float> m_escapeLeadInSeconds;
         bool m_showEscapeAfterglow = false;
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         // 렌더링에서만 사용하는 개발용 토글이다.
         bool m_debugUnlit = false;
         bool m_debugDisableTextures = false;

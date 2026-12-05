@@ -214,7 +214,7 @@ namespace ag
         m_noteMesh.Destroy();
         m_heldLanternMesh.Destroy();
         m_monsterParts.clear();
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         m_debugLevelHitboxes.Destroy();
         m_debugUnitHitbox.Destroy();
 #endif
@@ -303,7 +303,7 @@ namespace ag
 
         if (!UploadBoxSurface(m_levelMesh, boxes))
             return false;
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         PrepareDebugHitboxes(level);
 #endif
 
@@ -503,7 +503,7 @@ namespace ag
 
         const auto rightArm = PitchAroundJoint({ 0.25f, -0.12f, -0.20f }, -0.08f * player.WalkSwing());
         DrawMesh(m_heldLanternMesh, rightArm, glm::vec3(intensity));
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         if (showHitboxes)
             DrawHeldLanternHitbox(rightArm);
 #endif

@@ -146,7 +146,7 @@ namespace ag
                 return;
             }
 
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
             if (m_input.WasKeyPressed(GLFW_KEY_L))
                 m_debugUnlit = !m_debugUnlit;
             if (m_input.WasKeyPressed(GLFW_KEY_T))
@@ -430,7 +430,7 @@ namespace ag
         const auto& renderCamera = m_game->Player().RenderCamera();
 
         bool useLevelTextures = true;
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         useLevelTextures = !m_debugDisableTextures;
         if (m_debugUnlit)
             m_renderer->BeginScene(renderCamera);
@@ -449,7 +449,7 @@ namespace ag
             m_renderer->DrawNote(note, useLevelTextures);
         m_renderer->DrawMonster(m_game->Monster(), useLevelTextures);
         m_renderer->DrawPlayerBody(m_game->Player(), m_game->Lantern());
-#if defined(_DEBUG)
+#if defined(_DEBUG) || defined(AFTERGLOW_DEMO_CONTROLS)
         if (m_debugShowHitboxes)
             m_renderer->DrawDebugHitboxes(*m_game);
         m_renderer->DrawHeldLantern(m_game->Player(), m_game->Lantern(), m_debugShowHitboxes);
