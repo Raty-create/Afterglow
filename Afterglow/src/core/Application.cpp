@@ -109,6 +109,7 @@ namespace ag
 
         if (m_screen == ScreenState::Paused)
         {
+            m_audio.UpdateChaseMusic(!m_caughtSeconds && m_game->Monster().IsChasing(), deltaSeconds);
             UpdatePauseMenu();
             return;
         }
@@ -177,8 +178,12 @@ namespace ag
                 m_audio.Stop();
                 m_caughtSeconds = 0.0f;
             }
-            else if (footstep)
-                m_audio.PlayFootstep(*footstep);
+            else
+            {
+                m_audio.UpdateChaseMusic(m_game->Monster().IsChasing(), deltaSeconds);
+                if (footstep)
+                    m_audio.PlayFootstep(*footstep);
+            }
         }
         else if (m_screen == ScreenState::GameOver)
         {

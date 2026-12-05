@@ -40,6 +40,7 @@ namespace ag
         const glm::vec3& Position() const { return m_position; }
         glm::vec3 BodyCenter() const { return m_position + glm::vec3(0.0f, BodyHalfSize.y, 0.0f); }
         const RenderPose& Pose() const { return m_pose; }
+        bool IsChasing() const { return m_state == State::Chasing; }
 
     private:
         enum class State { Patrolling, Alerted, Chasing, Searching };

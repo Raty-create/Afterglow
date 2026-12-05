@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 struct IXAudio2;
@@ -27,6 +28,7 @@ namespace ag
         void Shutdown();
         void PlayTitleAmbience();
         void PlayAmbience();
+        void UpdateChaseMusic(bool chasing, float deltaSeconds);
         void PlayEscape();
         void PlayFootstep(const Footstep& footstep);
         void StopFootsteps();
@@ -39,18 +41,25 @@ namespace ag
         {
             IXAudio2SourceVoice* voice = nullptr;
             std::vector<unsigned char> samples;
+            std::uint32_t loopBegin = 0;
+            std::uint32_t loopLength = 0;
         };
 
         void LoadTrack(Track& track, const char* path, IXAudio2Voice* output = nullptr);
-        static void Play(const Track& track, bool loop);
+        static bool Play(const Track& track, bool loop);
         static void StopTrack(const Track& track);
+        void ApplyMusicMix();
 
         IXAudio2* m_engine = nullptr;
         IXAudio2MasteringVoice* m_output = nullptr;
         IXAudio2SubmixVoice* m_effects = nullptr;
         Track m_titleAmbience;
         Track m_ambience;
+        Track m_chaseMusic;
         Track m_escape;
+        float m_musicVolume = 1.0f;
+        float m_chaseMix = 0.0f;
+        bool m_chasePlaying = false;
         static constexpr std::size_t FootstepSurfaceCount = static_cast<std::size_t>(FootstepSurface::Count);
         std::array<std::array<Track, 2>, FootstepSurfaceCount> m_footsteps;
         std::array<std::size_t, FootstepSurfaceCount> m_nextFootstep{};
