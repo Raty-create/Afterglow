@@ -2,8 +2,7 @@
 
 namespace ag
 {
-    // 정점 버퍼 하나를 소유하는 최소 메쉬.
-    // 육면체/구를 기본 도형으로 쓰고, 일부 소품만 OBJ 로 대체한다.
+    // 정점과 인덱스 데이터를 OpenGL 버퍼에 올려 그리는 메시다.
     class Mesh
     {
     public:
@@ -11,23 +10,28 @@ namespace ag
 
         ~Mesh();
 
+        // 생성한 정점과 인덱스를 GPU에 업로드
         void Upload(const std::vector<GLfloat>& verts, const std::vector<GLuint>& indices);
-        void MakeBoxVerts(float w, float h, float d, const glm::vec3& color, std::vector<GLfloat>& verts, std::vector<GLuint>& indices);
+
+        // 박스 정점 생성 및 업로드
+        void MakeBoxVerts(float w, float h, float d, const glm::vec3& color,
+                          std::vector<GLfloat>& verts, std::vector<GLuint>& indices);
         bool CreateCube(float width, float height, float depth);
-        void MakeSphereVerts(float r, int segments, const glm::vec3& color, std::vector<GLfloat>& verts, std::vector<GLuint>& indices);
-        bool CreateSphere(float radius = 0.5f, int segments = 16);
+
+        // GPU 버퍼 해제
         void Destroy();
 
+        // 그리기와 업로드 상태 조회
         void Draw(GLenum primitive = GL_TRIANGLES) const;
 
-        unsigned int VertexCount() const { return m_vertexCount; }
         bool IsValid() const { return m_vao != 0; }
 
     private:
         GLuint m_vao         = 0;
         GLuint m_vbo         = 0;
         GLuint m_ebo         = 0;
-        GLuint m_vertexCount = 0;
+
+        // 업로드한 인덱스 개수
         GLuint m_indexCount  = 0;
     };
 }

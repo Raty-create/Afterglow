@@ -48,15 +48,9 @@
     <ClInclude Include="src\core\Time.h">
       <Filter>src\core</Filter>
     </ClInclude>
-    <ClCompile Include="src\game\BatteryPickup.cpp">
-      <Filter>src\game</Filter>
-    </ClCompile>
     <ClInclude Include="src\game\BatteryPickup.h">
       <Filter>src\game</Filter>
     </ClInclude>
-    <ClCompile Include="src\game\ExitDoor.cpp">
-      <Filter>src\game</Filter>
-    </ClCompile>
     <ClInclude Include="src\game\ExitDoor.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -64,9 +58,6 @@
       <Filter>src\game</Filter>
     </ClCompile>
     <ClInclude Include="src\game\Game.h">
-      <Filter>src\game</Filter>
-    </ClInclude>
-    <ClInclude Include="src\game\Interactable.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClCompile Include="src\game\Lantern.cpp">
@@ -81,9 +72,6 @@
     <ClInclude Include="src\game\Level.h">
       <Filter>src\game</Filter>
     </ClInclude>
-    <ClCompile Include="src\game\Lever.cpp">
-      <Filter>src\game</Filter>
-    </ClCompile>
     <ClInclude Include="src\game\Lever.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -93,9 +81,6 @@
     <ClInclude Include="src\game\Monster.h">
       <Filter>src\game</Filter>
     </ClInclude>
-    <ClCompile Include="src\game\Note.cpp">
-      <Filter>src\game</Filter>
-    </ClCompile>
     <ClInclude Include="src\game\Note.h">
       <Filter>src\game</Filter>
     </ClInclude>

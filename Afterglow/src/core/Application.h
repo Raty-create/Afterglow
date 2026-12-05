@@ -27,9 +27,6 @@ namespace ag
         void Run();
         void Shutdown();
 
-        ScreenState Screen() const { return m_screen; }
-        void SetScreen(ScreenState next) { m_screen = next; }
-
     private:
         enum class ScreenTransition { None, FadeOut, FadeIn };
 

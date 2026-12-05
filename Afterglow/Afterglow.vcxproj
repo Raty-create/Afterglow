@@ -151,14 +151,10 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\core\Application.cpp" />
     <ClCompile Include="src\core\Time.cpp" />
-    <ClCompile Include="src\game\BatteryPickup.cpp" />
-    <ClCompile Include="src\game\ExitDoor.cpp" />
     <ClCompile Include="src\game\Game.cpp" />
     <ClCompile Include="src\game\Lantern.cpp" />
-    <ClCompile Include="src\game\Lever.cpp" />
     <ClCompile Include="src\game\Level.cpp" />
     <ClCompile Include="src\game\Monster.cpp" />
-    <ClCompile Include="src\game\Note.cpp" />
     <ClCompile Include="src\game\Player.cpp" />
     <ClCompile Include="src\platform\Input.cpp" />
     <ClCompile Include="src\platform\Window.cpp" />
@@ -178,7 +174,6 @@
     <ClInclude Include="src\game\BatteryPickup.h" />
     <ClInclude Include="src\game\ExitDoor.h" />
     <ClInclude Include="src\game\Game.h" />
-    <ClInclude Include="src\game\Interactable.h" />
     <ClInclude Include="src\game\Lantern.h" />
     <ClInclude Include="src\game\Lever.h" />
     <ClInclude Include="src\game\Level.h" />

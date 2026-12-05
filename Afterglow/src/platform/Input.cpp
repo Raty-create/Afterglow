@@ -70,13 +70,6 @@ namespace ag
         return m_keyPressed[keyCode];
     }
 
-    bool Input::IsMouseButtonDown(int button) const
-    {
-        if (button < 0 || button >= MouseButtons)
-            return false;
-        return m_mouseDown[button];
-    }
-
     bool Input::WasMouseButtonPressed(int button) const
     {
         if (button < 0 || button >= MouseButtons)

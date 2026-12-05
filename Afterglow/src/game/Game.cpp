@@ -270,19 +270,4 @@ namespace ag
 
         m_nextLeverIndex = 0;
     }
-
-    /*bool Game::IsLanternVisibleToMonster() const
-    {
-        
-    }*/
-
-    /*int Game::RaisedLeverCount() const
-    {
-        
-    }*/
-
-    /*int Game::CollectedBatteryCount() const
-    {
-        
-    }*/
 }
