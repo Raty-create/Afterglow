@@ -69,6 +69,9 @@
     <ClCompile Include="src\game\Level.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\LevelCollision.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClInclude Include="src\game\Level.h">
       <Filter>src\game</Filter>
     </ClInclude>
@@ -76,6 +79,9 @@
       <Filter>src\game</Filter>
     </ClInclude>
     <ClCompile Include="src\game\Monster.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\MonsterNavigation.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
     <ClInclude Include="src\game\Monster.h">

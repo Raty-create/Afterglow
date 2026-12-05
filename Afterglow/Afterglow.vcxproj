@@ -154,7 +154,9 @@
     <ClCompile Include="src\game\Game.cpp" />
     <ClCompile Include="src\game\Lantern.cpp" />
     <ClCompile Include="src\game\Level.cpp" />
+    <ClCompile Include="src\game\LevelCollision.cpp" />
     <ClCompile Include="src\game\Monster.cpp" />
+    <ClCompile Include="src\game\MonsterNavigation.cpp" />
     <ClCompile Include="src\game\Player.cpp" />
     <ClCompile Include="src\platform\Input.cpp" />
     <ClCompile Include="src\platform\Window.cpp" />

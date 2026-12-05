@@ -10,32 +10,119 @@ namespace ag
 {
     enum class SurfaceKind
     {
-        Plain, Baseboard, DeskWorktop, DeskFrame,
-        MainCorridorDiffuser, ServiceCorridorDiffuser, InstrumentationDiffuser, WorkshopDiffuser,
-        LobbyLinkDiffuser, DiningDiffuser, ExhibitionDiffuser, StartRoomDiffuser,
-        RecordsDeskWorktop, RecordsDeskFrame, ResearchWorkbenchWorktop, ResearchWorkbenchFrame,
-        PrepWorkbenchWorktop, PrepWorkbenchFrame, RecordsCabinetBody, RecordsCabinetFront,
-        PrepCabinetBody, PrepCabinetFront, EquipmentCabinetBody, EquipmentCabinetFront,
-        StorageCabinetBody, StorageCabinetWideFront, StorageCabinetCompactFront,
-        ComputingDeskWorktop, ComputingDeskFrame, ComputingMonitorCase, ComputingMonitorScreen,
-        ComputingCabinetBody, ComputingCabinetFront,
-        OpticsWorkbenchWorktop, OpticsWorkbenchFrame, OpticsInstrumentCase, OpticsInstrumentScreen, OpticsInstrumentDial,
-        WorkshopCabinetBody, WorkshopCabinetFront,
-        UtilitiesEquipmentBody, UtilitiesEquipmentNarrowFront, UtilitiesEquipmentWideFront,
-        UtilitiesOverheadDuct, UtilitiesOverheadRaceway,
-        KitchenCounterBody, KitchenCounterFront, KitchenCounterWorktop,
-        DiningTableBody, DiningTableWorktop,
-        ExhibitionDisplayPedestal, ExhibitionDisplayGlass,
-        LobbyExitDoorLeaf, LobbyExitDoorFrame, LobbyReceptionDeskBody, LobbyReceptionDeskWorktop,
-        LobbySofaUpholstery, LobbyLowTable, LobbyColumnStone, LobbyCeilingBeam,
-        LobbyStairStone, LobbyRailing, LobbyBalconyFloor,
-        InstrumentationWorkbenchWorktop, InstrumentationWorkbenchFrame,
-        InstrumentationInstrumentCase, InstrumentationInstrumentScreen, InstrumentationInstrumentDial,
-        WorkshopWorkbenchWorktop, WorkshopWorkbenchFrame,
-        ConnectorFloor, ConnectorWall, ConnectorCeiling,
-        CeilingFixtureHousing, CeilingFixtureDiffuser,
-        LeverHousing, LeverFaceplate, LeverShaft, LeverGrip,
+        // 기본 표면과 시작방 책상
+        Plain,
+        Baseboard,
+        DeskWorktop,
+        DeskFrame,
+
+        // 개별 조명 판정용 전등 확산판. 나열 순서가 조명 인덱스와 일치한다.
+        MainCorridorDiffuser,
+        ServiceCorridorDiffuser,
+        InstrumentationDiffuser,
+        WorkshopDiffuser,
+        LobbyLinkDiffuser,
+        DiningDiffuser,
+        ExhibitionDiffuser,
+        StartRoomDiffuser,
+
+        // 기록실 책상과 연구실·준비실 작업대. 여기부터 재질 배열의 레이어 순서와 일치한다.
+        RecordsDeskWorktop,
+        RecordsDeskFrame,
+        ResearchWorkbenchWorktop,
+        ResearchWorkbenchFrame,
+        PrepWorkbenchWorktop,
+        PrepWorkbenchFrame,
+
+        // 기록실·준비실·장비실·자재 창고의 수납장
+        RecordsCabinetBody,
+        RecordsCabinetFront,
+        PrepCabinetBody,
+        PrepCabinetFront,
+        EquipmentCabinetBody,
+        EquipmentCabinetFront,
+        StorageCabinetBody,
+        StorageCabinetWideFront,
+        StorageCabinetCompactFront,
+
+        // 전산실 책상·모니터·수납장
+        ComputingDeskWorktop,
+        ComputingDeskFrame,
+        ComputingMonitorCase,
+        ComputingMonitorScreen,
+        ComputingCabinetBody,
+        ComputingCabinetFront,
+
+        // 광학 실험실 작업대와 계측 장치
+        OpticsWorkbenchWorktop,
+        OpticsWorkbenchFrame,
+        OpticsInstrumentCase,
+        OpticsInstrumentScreen,
+        OpticsInstrumentDial,
+
+        // 정비실 수납장
+        WorkshopCabinetBody,
+        WorkshopCabinetFront,
+
+        // 설비실 장비와 천장 배관
+        UtilitiesEquipmentBody,
+        UtilitiesEquipmentNarrowFront,
+        UtilitiesEquipmentWideFront,
+        UtilitiesOverheadDuct,
+        UtilitiesOverheadRaceway,
+
+        // 주방 조리대
+        KitchenCounterBody,
+        KitchenCounterFront,
+        KitchenCounterWorktop,
+
+        // 식당 테이블과 전시실 전시대
+        DiningTableBody,
+        DiningTableWorktop,
+        ExhibitionDisplayPedestal,
+        ExhibitionDisplayGlass,
+
+        // 메인 로비 정문·가구·기둥·계단·난간
+        LobbyExitDoorLeaf,
+        LobbyExitDoorFrame,
+        LobbyReceptionDeskBody,
+        LobbyReceptionDeskWorktop,
+        LobbySofaUpholstery,
+        LobbyLowTable,
+        LobbyColumnStone,
+        LobbyCeilingBeam,
+        LobbyStairStone,
+        LobbyRailing,
+        LobbyBalconyFloor,
+
+        // 계측실 작업대와 계측 장치
+        InstrumentationWorkbenchWorktop,
+        InstrumentationWorkbenchFrame,
+        InstrumentationInstrumentCase,
+        InstrumentationInstrumentScreen,
+        InstrumentationInstrumentDial,
+
+        // 정비실 작업대
+        WorkshopWorkbenchWorktop,
+        WorkshopWorkbenchFrame,
+
+        // 연결로 바닥·벽·천장
+        ConnectorFloor,
+        ConnectorWall,
+        ConnectorCeiling,
+
+        // 천장 전등 공용 재질
+        CeilingFixtureHousing,
+        CeilingFixtureDiffuser,
+
+        // 레버와 힌트 메모
+        LeverHousing,
+        LeverFaceplate,
+        LeverShaft,
+        LeverGrip,
         HintNotePaper,
+
+        // 재질 범위의 끝을 나타내는 값
         FurnitureMaterialEnd
     };
 
@@ -69,7 +156,7 @@ namespace ag
         RoomMaterials materials{};
     };
 
-    // North: +Z, South: -Z, East: +X, West: -X
+    // 북쪽: +Z, 남쪽: -Z, 동쪽: +X, 서쪽: -X
     enum class WallSide { North, South, East, West };
 
     struct DoorwayDesc
@@ -86,6 +173,7 @@ namespace ag
     class Level
     {
     public:
+        // 방 경계와 전등의 조명 범위
         struct RoomBounds
         {
             glm::vec3 min;
@@ -151,13 +239,16 @@ namespace ag
             std::vector<glm::vec4> ceiling;
         };
 
+        // 레벨 형상과 셰이더에서 공유하는 재질 인덱스
         static constexpr float WallThickness = 0.2f;
-        static std::array<RoomBounds, 2> ResearchCorridorBounds();
         static constexpr std::size_t TexturedRoomCount = 15;
         static constexpr std::size_t ConnectorRoomIndex = TexturedRoomCount;
         static constexpr std::size_t LobbyBalconyIndex = ConnectorRoomIndex + 1;
         static constexpr std::size_t FurnitureMaterialCount =
             static_cast<int>(SurfaceKind::FurnitureMaterialEnd) - static_cast<int>(SurfaceKind::RecordsDeskWorktop);
+
+        // 복도와 방의 경계, 표면에 배치할 데칼
+        static std::array<RoomBounds, 2> ResearchCorridorBounds();
         static std::array<RoomBounds, TexturedRoomCount> TexturedRoomBounds();
         static std::array<HorizontalDecal, 23> ResearchFloorDecals();
         static std::array<HorizontalDecal, 12> ResearchCeilingDecals();
@@ -168,11 +259,14 @@ namespace ag
         static std::array<RoomDecals, ConnectorRoomIndex + 1> RoomSurfaceDecals();
 
         void Initialize();
+
+        // 충돌, 상호작용 차폐, 이동 가능한 바닥과 복도 조회
         bool IntersectsWall(const glm::vec3& center, const glm::vec3& halfSize) const;
         bool BlocksInteraction(const glm::vec3& from, const glm::vec3& to) const;
         bool TryGetFloor(glm::vec2 position, float currentY, float& floorY) const;
-        bool ReachedExit(const glm::vec3& feet) const;
         const RoomDesc* CorridorAt(const glm::vec3& feet) const;
+
+        // 렌더링에 쓰는 구조물, 벽 이음부, 전등
         const std::vector<Wall>& Walls() const { return m_walls; }
         const std::vector<Wall>& Surfaces() const { return m_surfaces; }
         const std::vector<Wall>& Fixtures() const { return m_fixtures; }
@@ -181,10 +275,15 @@ namespace ag
         const std::vector<Wall>& CollisionOnlyBoxes() const { return m_collisionOnly; }
 #endif
         const auto& CeilingLights() const { return m_ceilingLights; }
+
+        // 플레이어 스폰과 상호작용 오브젝트 배치 좌표
         const glm::vec3& SpawnPosition() const { return m_spawnPosition; }
         const auto& BatteryPositions() const { return m_batteryPositions; }
         const auto& LeverPositions() const { return m_leverPositions; }
         const auto& NotePositions() const { return m_notePositions; }
+
+        // 탈출문 상태, 형상, 탈출 완료 판정
+        bool ReachedExit(const glm::vec3& feet) const;
         void OpenExit() { m_exitDoor.Open(); }
         void ResetExit() { m_exitDoor.Reset(); }
         bool IsExitOpen() const { return m_exitDoor.IsOpen(); }
@@ -192,6 +291,7 @@ namespace ag
         std::array<Wall, 2> ExitDoorPanels() const;
 
     private:
+        // XZ 범위와 남북 끝의 높이로 평지와 계단의 경사를 표현한다.
         struct WalkSurface
         {
             glm::vec2 min;
@@ -200,15 +300,21 @@ namespace ag
             float northY;
         };
 
+        // 벽과 구조물 형상. 바닥, 천장, 안내 표식은 수평 이동 충돌에서 제외한다.
         std::vector<Wall> m_walls;
-        // 바닥, 천장, 안내 표식은 수평 이동의 충돌 대상과 분리한다.
         std::vector<Wall> m_surfaces;
         std::vector<Wall> m_fixtures;
+
+        // 이동 판정에 쓰는 충돌 상자와 바닥, 복도 영역
         std::vector<Wall> m_collisionOnly;
         std::vector<WalkSurface> m_walkSurfaces;
         std::vector<RoomDesc> m_corridors;
+
+        // 벽 이음부와 전등 배치 데이터
         std::array<RoomWallSeams, LobbyBalconyIndex + 1> m_wallSeams;
         std::array<CeilingLight, CeilingLightCount> m_ceilingLights{};
+
+        // 스폰 위치와 오브젝트 배치 좌표
         glm::vec3 m_spawnPosition{ 0.0f, config::PlayerEyeHeight, -2.0f };
         std::array<glm::vec3, config::BatteryPickupCount> m_batteryPositions{};
         std::array<glm::vec3, config::LeverCount> m_leverPositions{};
@@ -216,6 +322,7 @@ namespace ag
 
         ExitDoor m_exitDoor;
 
+        // 레벨 형상과 조명 배치
         void AddRoom(const RoomDesc& room, const std::vector<DoorwayDesc>& doors = {}, bool addWallTrim = false);
         void AddCorridor(const RoomDesc& room, const std::vector<DoorwayDesc>& doors, bool addWallTrim = false);
         void AddLobbyWing();
