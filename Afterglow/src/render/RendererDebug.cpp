@@ -104,7 +104,7 @@ namespace ag
             DrawDebugBox(DebugBoxTransform(panel.center, panel.size), DebugCollisionColor);
 
         const auto& player = game.Player();
-        DrawDebugBox(DebugBoxTransform(player.BodyCenter(), 2.0f * Player::BodyHalfSize), DebugPlayerColor);
+        DrawDebugBox(DebugBoxTransform(player.BodyCenter(), 2.0f * player.CollisionHalfSize()), DebugPlayerColor);
         DrawDebugBox(DebugBoxTransform(game.Monster().BodyCenter(), 2.0f * Monster::BodyHalfSize), DebugMonsterColor);
 
         static const glm::mat4 batteryBounds = DebugPartsBounds(BatteryParts);

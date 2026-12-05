@@ -445,9 +445,10 @@ namespace ag
 
         const glm::vec3 right = player.ViewCamera().Right();
         const glm::vec3 up{ 0.0f, 1.0f, 0.0f };
+        const float heightScale = player.CollisionHalfSize().y / Player::BodyHalfSize.y;
         const glm::mat4 bodyTransform{
             glm::vec4(right, 0.0f),
-            glm::vec4(up, 0.0f),
+            glm::vec4(up * heightScale, 0.0f),
             glm::vec4(glm::cross(right, up), 0.0f),
             glm::vec4(player.FeetPosition(), 1.0f)
         };

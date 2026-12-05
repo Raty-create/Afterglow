@@ -11,7 +11,10 @@ namespace ag::config
     inline constexpr float MouseSensitivity = 0.10f;    // 도/픽셀
     inline constexpr std::array MouseSensitivityPercent{ 50, 75, 100, 125, 150 };
     inline constexpr float PlayerWalkSpeed = 3.0f;      // m/초
+    inline constexpr float PlayerSprintSpeed = 5.0f;    // m/초
+    inline constexpr float PlayerCrouchSpeed = 1.5f;    // m/초
     inline constexpr float PlayerEyeHeight = 1.6f;      // m
+    inline constexpr float PlayerCrouchEyeHeight = 1.1f; // m
 
     // 맵에 배치되는 상호작용 오브젝트 수
     inline constexpr int LeverCount = 3;
